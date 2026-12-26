@@ -42,7 +42,7 @@ Some failures were deliberate, to check that errors show up. These totals descri
 
 - **Langflow:** hidden model "thinking" made a simple question take 23 seconds. Turning it off cut that to 1.4 seconds. [Report](reports/2026-12-26-users-and-regression.md)
 - **Hermes:** each call used 11,000 to 12,000 tokens, about 70% of them tool descriptions. With three toolsets the prompt was 57% smaller. [Case study](reports/2026-12-26-hermes-token-diagnosis.md)
-- **Hermes and Ollama:** prompts were sometimes re-read after a tool call. Langfuse showed zero reused tokens; further tests traced it to low memory on the Mac. A newer Ollama may fix this, but it is not tested here yet.
+- **Hermes and Ollama:** prompts were sometimes re-read after a tool call. Langfuse showed zero reused tokens; further tests traced it to low memory on the Mac. Updating Ollama from 0.40.19 to 0.40.26 cut losses at low memory from 10 of 10 to 2 of 10.
 
 **Limits we found:** Langflow records user IDs, not names. The Hermes plugin does not record tool descriptions and cuts long text at 12,000 characters, so that diagnosis also needed Hermes's and Ollama's own tools.
 
@@ -65,7 +65,7 @@ Full reports: [users, features and regression](reports/2026-12-26-users-and-regr
 
 ## Setup
 
-Needs Docker, uv, Python 3.11+, Ollama with `qwen3.5:4b` and `nomic-embed-text` (`ollama pull` each), and about 10 GB of free disk.
+Needs Docker, uv, Python 3.11+, Ollama 0.40.26 or later with `qwen3.5:4b` and `nomic-embed-text` (`ollama pull` each), and about 10 GB of free disk.
 
 1. `python3 scripts/gen_env.py` creates `.env` with random secrets.
 2. Models run locally in Ollama by default (about 4 GB of free memory). To use Claude instead, set `MODEL_PROVIDER=anthropic` and add your `ANTHROPIC_API_KEY` in `.env`.
@@ -174,7 +174,7 @@ docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindept
 ## Troubleshooting
 
 - **Free disk keeps falling:** macOS swap is growing because memory is full. `make stop`, unload the model with `ollama stop qwen3.5:4b`, close other apps, and check `make status`.
-- **Hermes or another long chat is slow after each step:** the Mac is short of memory, so Ollama drops its saved prompt. Close other apps, use fewer tools (`hermes chat -t file,terminal,web`), and check with `make hermes-tokens`.
+- **Hermes or another long chat is slow after each step:** the Mac is short of memory, so Ollama drops its saved prompt. Use Ollama 0.40.26 or later, close other apps, use fewer tools (`hermes chat -t file,terminal,web`), and check with `make hermes-tokens`.
 - **`/chat` returns 503:** `MODEL_PROVIDER` is `anthropic` but the key is missing. Add it and restart `make chat`.
 - **A flow says the API key is missing:** run `make up` after adding it to `.env`.
 - **Document Q&A can't embed:** open Ollama and run `ollama pull nomic-embed-text`.

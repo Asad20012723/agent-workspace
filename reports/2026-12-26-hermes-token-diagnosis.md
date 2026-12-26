@@ -1,6 +1,6 @@
 # Case study: why Hermes used 11,000 tokens per call
 
-26 December 2026. Hermes Agent 0.23.5, `qwen3.5:4b` in Ollama 0.40.19 (MLX), Apple M3, 16 GB.
+26 December 2026. Hermes Agent 0.23.5, `qwen3.5:4b` in Ollama 0.40.19 (MLX), later 0.40.26, Apple M3, 16 GB.
 
 ## Answer
 
@@ -55,7 +55,21 @@ Evidence:
 
 What did not help: pausing Langflow (about 1.5 GB). Docker kept the memory, and 4 of 6 steps were still re-read.
 
-Likely fix: update Ollama. 0.40.20 keeps a chat's restore points unless memory is short ([#20012](https://github.com/ollama/ollama/pull/20012)), and 0.40.22 saves inactive conversations to disk and restores them ([#19745](https://github.com/ollama/ollama/pull/19745)). A similar problem is reported in [#19962](https://github.com/ollama/ollama/issues/19962), still open. **Not yet tested on this Mac.**
+## Fix: Ollama 0.40.26
+
+Two changes since 0.40.19 target this: keeping a chat's restore points ([#20012](https://github.com/ollama/ollama/pull/20012)) and saving inactive conversations to disk ([#19745](https://github.com/ollama/ollama/pull/19745)). Both versions were tested the same way, minutes apart:
+
+| Test | 0.40.19 | 0.40.26 |
+|---|---|---|
+| Prompt lost at low memory (1.2 to 2.4 GB available) | 10 of 10 | 2 of 10 |
+| Prompt lost with normal memory | 0 of 4 | 0 of 4 |
+| Real Hermes tool steps re-read, memory not low | 1 of 10 | 0 of 10 |
+
+The first row is the evidence for the fix. The Hermes row is too close to show a difference, because more memory was available than in the earlier 16-step test. Very low memory can still lose the prompt.
+
+After the update, 17 unit tests, 37 live tests and 10 of 10 evals passed.
+
+What predicts a loss is *available* memory, which includes file cache macOS can reclaim, not only free memory. The earlier step 3 figures count free memory only.
 
 ## Repeat it
 
