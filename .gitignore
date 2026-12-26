@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.langgraph_api/
+backups/
+*.log
+.DS_Store
