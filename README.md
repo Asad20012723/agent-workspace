@@ -2,7 +2,37 @@
 
 Build agents visually in Langflow or in Python with LangGraph, and see every run in one self-hosted Langfuse.
 
-Test results: [users and regression](reports/2026-12-26-users-and-regression.md), [reports/2026-12-26-build-and-test.md](reports/2026-12-26-build-and-test.md)
+[![tests](https://github.com/Asad20012723/agent-workspace/actions/workflows/tests.yml/badge.svg)](https://github.com/Asad20012723/agent-workspace/actions/workflows/tests.yml)
+
+Everything runs on one Mac, using a local Ollama model by default. Nothing is reachable from other machines.
+
+```mermaid
+flowchart LR
+  You --> Chat[Chat page and API] --> Agent[LangGraph agent]
+  You --> Langflow
+  Langflow -- LangGraph Agent component --> Chat
+  Agent --> Ollama
+  Langflow --> Ollama
+  Agent -- langgraph project --> Langfuse
+  Langflow -- langflow project --> Langfuse
+```
+
+## Results
+
+Measured on 26 December 2026 on an Apple M3 with 16 GB of memory, using `qwen3.5:4b`.
+
+| Suite | Result | Run it |
+|---|---|---|
+| Unit tests, no model needed | 17 of 17 | `make test` |
+| Live Langflow and Langfuse tests | 35 of 35 | `make test-live` |
+| Evals: correct answer, correct tool, step limit | 10 of 10 each | `make eval` |
+| Traffic from 10 test users | 37 runs, 0 failed | `make simulate` |
+
+The badge covers the unit tests, which run on GitHub after every push. The other suites need the running apps and the local model, so they run on the Mac.
+
+Full reports: [users, features and regression](reports/2026-12-26-users-and-regression.md) and [build and acceptance checks](reports/2026-12-26-build-and-test.md).
+
+![Langfuse dashboard showing usage by user](reports/usage-dashboard.png)
 
 ## Setup
 
@@ -72,6 +102,14 @@ Cost shows $0 because the local model is free; use tokens to compare people.
 ## Evals
 
 `make eval` runs 10 examples and saves `correct_answer`, `correct_tool` and `within_step_limit` to the `sample-agent-basics` dataset.
+
+## Keep GitHub up to date
+
+```sh
+make publish m="What changed"
+```
+
+This exports your Langflow flows, runs the unit tests, checks for secrets, then commits and pushes. It stops if a test fails or a secret is found.
 
 ## Backups
 

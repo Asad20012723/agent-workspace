@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 LANGFUSE = docker compose -f infra/langfuse/docker-compose.yml -f infra/langfuse/docker-compose.override.yml --env-file .env
 LANGFLOW = docker compose -f infra/langflow/docker-compose.yml --env-file .env
-.PHONY: test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
+.PHONY: publish test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
 
 help:         ## Show the commands
 	@grep -E '^[a-z-]+: *##' $(MAKEFILE_LIST) | sed 's/: *## /	/'
@@ -51,3 +51,5 @@ flow-export:  ## Save Langflow flows to flows/ without keys
 	python3 scripts/flows.py export
 flow-import:  ## Load flows/ into Langflow
 	python3 scripts/flows.py import
+publish:      ## Test, check for secrets, commit and push: make publish m="What changed"
+	@./scripts/publish.sh "$(m)"

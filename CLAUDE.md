@@ -14,6 +14,7 @@ Self-hosted Langflow and LangGraph agents, traced in local Langfuse. See README.
 Run `make` for the list. Before finishing a change: `make test`; for Langflow or tracing changes also `make test-live`; for agent changes also `make eval` (about a minute on the local model).
 
 ## Rules
+- Keep GitHub current: after a finished, tested change, update README.md (including its Results table when suites are re-run) and any report, then `make publish m="..."`. The repo is private; don't change that without asking.
 - Read the current official docs before changing image tags, env vars or imports. Pin all versions.
 - Never print secrets or commit `.env`. The user adds their own API keys. New settings go in `.env.example`.
 - Publish ports on 127.0.0.1 only. In use: 3100, 9190, 7870, 8100, 2124.
