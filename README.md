@@ -2,6 +2,8 @@
 
 Build agents visually in Langflow or in Python with LangGraph, and see every run in one self-hosted Langfuse.
 
+Test results: [reports/2026-12-26-build-and-test.md](reports/2026-12-26-build-and-test.md)
+
 ## Setup
 
 Needs Docker, uv, Python 3.11+, Ollama with `qwen3.5:4b` and `nomic-embed-text` (`ollama pull` each), and about 10 GB of free disk.
