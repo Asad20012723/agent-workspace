@@ -1,6 +1,6 @@
 # Agent workspace
 
-Build agents visually in Langflow or in Python with LangGraph, and see every run in one self-hosted Langfuse.
+A self-hosted Langfuse, tested with three different agent tools: **LangGraph**, **Langflow** and **Hermes Agent**. Each one sends its runs to its own Langfuse project, so you can compare usage, follow every step and find problems in one place.
 
 [![tests](https://github.com/Asad20012723/agent-workspace/actions/workflows/tests.yml/badge.svg)](https://github.com/Asad20012723/agent-workspace/actions/workflows/tests.yml)
 
@@ -15,8 +15,36 @@ flowchart LR
   Langflow --> Ollama
   Agent -- langgraph project --> Langfuse
   Langflow -- langflow project --> Langfuse
-  Hermes[Hermes Agent, optional] -- hermes project --> Langfuse
+  You --> Hermes[Hermes Agent, optional]
+  Hermes --> Ollama
+  Hermes -- hermes project --> Langfuse
 ```
+
+## Testing Langfuse with three tools
+
+| Tool | What it is | How it connects | What we checked in Langfuse |
+|---|---|---|---|
+| **LangGraph** | Agents written in Python | Langfuse SDK callback, in `src/workspace/tracing.py` | Model and tool steps, sessions, users, eval scores |
+| **Langflow** | Visual flow builder | Built-in Langfuse support, set with environment variables | Usage for 10 test users, flows, failures, separation from other projects |
+| **Hermes Agent** | Ready-made personal agent | Official Langfuse plugin | Turns, tool calls, failed calls, secret removal, new and reused tokens |
+
+Recorded on 26 December 2026, almost all of it test traffic:
+
+| Project | Runs | LLM calls | Tool calls | Failed steps | Tokens |
+|---|---|---|---|---|---|
+| `langgraph` | 58 | 110 | 53 | 0 | 54,020 |
+| `langflow` | 104 | 115 | 20 | 10 | 29,552 |
+| `hermes` | 14 | 39 | 23 | 3 | 257,064 |
+
+Some failures were deliberate, to check that errors show up. These totals describe different test work, so they are not a speed or quality ranking.
+
+**What Langfuse helped us find**
+
+- **Langflow:** hidden model "thinking" made a simple question take 23 seconds. Turning it off cut that to 1.4 seconds. [Report](reports/2026-12-26-users-and-regression.md)
+- **Hermes:** each call used 11,000 to 12,000 tokens, about 70% of them tool descriptions. With three toolsets the prompt was 57% smaller. [Case study](reports/2026-12-26-hermes-token-diagnosis.md)
+- **Hermes and Ollama:** prompts were sometimes re-read after a tool call. Langfuse showed zero reused tokens; further tests traced it to low memory on the Mac. A newer Ollama may fix this, but it is not tested here yet.
+
+**Limits we found:** Langflow records user IDs, not names. The Hermes plugin does not record tool descriptions and cuts long text at 12,000 characters, so that diagnosis also needed Hermes's and Ollama's own tools.
 
 ## Results
 
@@ -31,7 +59,7 @@ Measured on 26 December 2026 on an Apple M3 with 16 GB of memory, using `qwen3.5
 
 The badge covers the unit tests, which run on GitHub after every push. The other suites need the running apps and the local model, so they run on the Mac.
 
-Full reports: [users, features and regression](reports/2026-12-26-users-and-regression.md) and [build and acceptance checks](reports/2026-12-26-build-and-test.md).
+Full reports: [users, features and regression](reports/2026-12-26-users-and-regression.md), [Hermes token diagnosis](reports/2026-12-26-hermes-token-diagnosis.md), and [build and acceptance checks](reports/2026-12-26-build-and-test.md).
 
 ![Langfuse dashboard showing usage by user](reports/usage-dashboard.png)
 
@@ -56,11 +84,12 @@ Studio's page is hosted by LangChain and talks to the server on your Mac from yo
 
 `make up`, `make chat`, `make dev`, `make status`, and `make stop` when finished (frees about 4 GB of memory). Run `make` to list every command.
 
-## Langflow or LangGraph?
+## Langflow, LangGraph or Hermes?
 
 - **Langflow:** quick prototypes, document Q&A, or flows that non-programmers will edit.
 - **LangGraph:** typed state, branching logic, tests and version control.
 - **Both:** the "LangGraph Agent" component calls a coded agent from a flow. See `example-langgraph-agent`.
+- **Hermes:** a ready-made assistant to use as it is. It is a separate app, not installed by this project. See [Track Hermes Agent](#track-hermes-agent).
 
 ## Add an agent
 
@@ -79,7 +108,7 @@ Custom components live in `infra/langflow/components/`. After changing one, run 
 
 ## Find a trace
 
-Chat replies link to their trace. Otherwise open Langfuse, pick the `langgraph` or `langflow` project, and filter by session, user or tag.
+Chat replies link to their trace. Otherwise open Langfuse, pick the `langgraph`, `langflow` or `hermes` project, and filter by session, user or tag.
 
 ## See who uses what
 
@@ -145,6 +174,7 @@ docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindept
 ## Troubleshooting
 
 - **Free disk keeps falling:** macOS swap is growing because memory is full. `make stop`, unload the model with `ollama stop qwen3.5:4b`, close other apps, and check `make status`.
+- **Hermes or another long chat is slow after each step:** the Mac is short of memory, so Ollama drops its saved prompt. Close other apps, use fewer tools (`hermes chat -t file,terminal,web`), and check with `make hermes-tokens`.
 - **`/chat` returns 503:** `MODEL_PROVIDER` is `anthropic` but the key is missing. Add it and restart `make chat`.
 - **A flow says the API key is missing:** run `make up` after adding it to `.env`.
 - **Document Q&A can't embed:** open Ollama and run `ollama pull nomic-embed-text`.
