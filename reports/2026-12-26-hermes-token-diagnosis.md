@@ -4,7 +4,7 @@
 
 ## Answer
 
-About 70% of the prompt is descriptions of 19 tools, sent with every message even when none is used. The first message of a conversation is slow because the model reads all of it. Later messages usually reuse it and are fast.
+About 70% of the prompt is descriptions of 19 tools, sent with every message even when none is used. The first message of a conversation is slow because the model reads all of it. Later messages usually reuse it and are fast, unless the Mac is short of memory and Ollama has discarded it.
 
 ## How it was found
 
@@ -34,9 +34,28 @@ Real Hermes messages, figures from Langfuse. "Few tools" is `-t file,terminal,we
 
 Fewer tools cut the prompt by 57% and the first reply's model time by half.
 
-## Not explained
+## Why it sometimes re-reads the prompt after a tool call
 
-After a tool call, the next step reused the prompt in one of three runs. In the other two, Ollama reported nothing saved and read everything again (23 and 38 seconds). The cause was not found.
+**Cause: memory pressure on the Mac.** Before each request, Ollama 0.40.19 checks how much memory is free. When there is too little for the prompt plus a reserve, it discards saved prompts, including the conversation about to continue. The next step then starts from nothing (`matched=0` in Ollama's log, zero reused tokens in Langfuse). Hermes did not change the prompt; the same conversations were reused before and after.
+
+Evidence:
+
+1. **Source code.** `trimHistory` in Ollama's `mlxrunner/retention.go` discards saved prompts when memory is short.
+2. **Controlled test.** A 960-token chat continued after another program briefly took memory, in random order:
+
+| Memory taken | Prompt lost |
+|---|---|
+| none | 0 of 6 |
+| 50 MB | 0 of 4 |
+| 300 MB | 0 of 4 |
+| 600 MB | 2 of 4 |
+| 1,200 MB | 6 of 6 |
+
+3. **Real Hermes tool steps.** 16 steps with free memory sampled several times a second: all 8 losses had a low point of 1,105 MB or less, and all 8 reuses had 1,160 MB or more. The threshold depends on prompt size, so it is not a fixed number.
+
+What did not help: pausing Langflow (about 1.5 GB). Docker kept the memory, and 4 of 6 steps were still re-read.
+
+Likely fix: update Ollama. 0.40.20 keeps a chat's restore points unless memory is short ([#20012](https://github.com/ollama/ollama/pull/20012)), and 0.40.22 saves inactive conversations to disk and restores them ([#19745](https://github.com/ollama/ollama/pull/19745)). A similar problem is reported in [#19962](https://github.com/ollama/ollama/issues/19962), still open. **Not yet tested on this Mac.**
 
 ## Repeat it
 
