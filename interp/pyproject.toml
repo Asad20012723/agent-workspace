@@ -1,0 +1,9 @@
+[project]
+name = "interp"
+version = "0.1.0"
+description = "Look inside the local Qwen model, using the weights Ollama already has"
+requires-python = ">=3.12,<3.13"
+dependencies = ["mlx==0.33.0", "mlx-lm==0.32.2", "fastapi==0.168.5", "uvicorn>=0.40", "langfuse==5.3.0", "python-dotenv>=1.1", "pytest>=9", "httpx>=0.28"]
+
+[tool.uv]
+package = false

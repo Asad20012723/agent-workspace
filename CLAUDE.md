@@ -7,6 +7,7 @@ Self-hosted Langflow and LangGraph agents, traced in local Langfuse. See README.
 - `infra/langflow/`: compose file and custom `components/` (copied into the volume, not mounted)
 - `src/workspace/`: settings, models, `tracing.py`, chat API and pages
 - `src/agents/<name>/graph.py`: LangGraph agents, registered in `langgraph.json`
+- `interp/`: "Inside Qwen", a separate uv environment (MLX) that reads Ollama's model files directly. Never write to `~/.ollama`
 - `flows/`: exported Langflow flows. `evals/`, `tests/`, `examples/`, `scripts/`
 - `docs/`: searched by the sample agent; the evals depend on `docs/workspace.md`
 
@@ -17,7 +18,7 @@ Run `make` for the list. Before finishing a change: `make test`; for Langflow or
 - Keep GitHub current: after a finished, tested change, update README.md (including its Results table when suites are re-run) and any report, then `make publish m="..."`. The repo is private; don't change that without asking.
 - Read the current official docs before changing image tags, env vars or imports. Pin all versions.
 - Never print secrets or commit `.env`. The user adds their own API keys. New settings go in `.env.example`.
-- Publish ports on 127.0.0.1 only. In use: 3100, 9190, 7870, 8100, 2124.
+- Publish ports on 127.0.0.1 only. In use: 3100, 9190, 7870, 8100, 8110, 2124.
 - Never run `docker compose down -v` or delete volumes without asking.
 - Don't stop, change or share databases with the user's other containers (n8n, Odoo, Postgres).
 - No trace data to LangSmith or Langfuse Cloud. Keep product telemetry off.

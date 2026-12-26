@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 LANGFUSE = docker compose -f infra/langfuse/docker-compose.yml -f infra/langfuse/docker-compose.override.yml --env-file .env
 LANGFLOW = docker compose -f infra/langflow/docker-compose.yml --env-file .env
-.PHONY: hermes-tokens publish test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
+.PHONY: inside test-inside hermes-tokens publish test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
 
 help:         ## Show the commands
 	@grep -E '^[a-z-]+: *##' $(MAKEFILE_LIST) | sed 's/: *## /	/'
@@ -31,6 +31,10 @@ dev:          ## Start the LangGraph server for Studio (port 2124)
 	LANGGRAPH_CLI_NO_ANALYTICS=1 uv run langgraph dev --port 2124
 chat:         ## Start the chat service and home page (port 8100)
 	uv run uvicorn workspace.api:app --host 127.0.0.1 --port 8100
+inside:       ## Start the page that shows how Qwen picks each word (port 8110)
+	cd interp && uv run uvicorn server:app --host 127.0.0.1 --port 8110
+test-inside:  ## Test that page against the real model (needs make inside)
+	cd interp && uv run pytest -q test_inside.py
 test:         ## Run the tests (no model calls)
 	uv run pytest -q
 test-live:    ## Test the running Langflow and Langfuse (needs test-users and make chat)

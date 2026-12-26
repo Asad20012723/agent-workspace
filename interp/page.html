@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>Inside Qwen</title>
+<style>
+:root{color-scheme:light dark;--line:#8884;--soft:#8882;--bar:light-dark(#2563eb,#7aa5ff)}
+body{font:16px/1.5 system-ui;max-width:60rem;margin:2rem auto;padding:0 1rem}
+form{display:flex;gap:.5rem;margin:1rem 0}input[type=text]{flex:1;min-width:0;font:inherit;padding:.6rem}button{font:inherit;padding:.6rem 1rem;cursor:pointer}
+h2{font-size:1.15rem;margin:2rem 0 .25rem}p{margin:.25rem 0 .75rem;max-width:46rem}.dim{opacity:.75}.err{color:light-dark(#b00020,#ff8a80)}
+.words{display:flex;flex-wrap:wrap;gap:.35rem}.w{border:1px solid var(--line);border-radius:.4rem;padding:.25rem .5rem;text-align:center;background:none;color:inherit}
+.w small{display:block;font-size:.75rem;opacity:.8}.w[aria-pressed=true]{outline:3px solid var(--bar)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:.2rem .5rem;border-bottom:1px solid var(--soft)}th{font-weight:600}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.track{background:var(--soft);height:.7rem;border-radius:.2rem;min-width:5rem}.track i{display:block;height:100%;background:var(--bar);border-radius:.2rem}.scroll{overflow-x:auto}
+</style>
+<p><a href="http://localhost:8100">Home</a></p>
+<h1>Inside Qwen</h1>
+<p>Ask a short question, then click any word of the answer to see how the model chose it. This opens the same Qwen file that Ollama uses.</p>
+<form id="f"><input type="text" id="q" maxlength="400" required aria-label="Question" value="What is the capital of the state containing Dallas? One word only."><button>Ask</button></form>
+<div id="status" role="status" class="dim"></div><main id="out"></main>
+<script>
+const $ = id => document.getElementById(id), out = $("out"), status = $("status");
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const pct = p => p >= .995 ? "100%" : p >= .01 ? Math.round(p * 100) + "%" : p >= .001 ? "<1%" : "~0%";
+const show = w => w.replace(/\n/g, "\u23ce").replace(/^ /, "\u00b7") || "\u2205";
+const tint = s => `color-mix(in srgb, var(--bar) ${Math.round(Math.max(0, Math.min(1, s)) * 55)}%, transparent)`;
+const post = async (url, body) => { const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); const d = await r.json(); if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Request failed"); return d; };
+const track = p => { const i = el("i"); i.style.width = Math.max(0, Math.min(100, p * 100)) + "%"; return el("div", {className: "track"}, i); };
+let run = 0;
+function chip(word, note, strength) { const c = el("span", {className: "w"}, show(word), el("small", {}, note)); c.style.background = tint(strength); return c; }
+$("f").onsubmit = async e => {
+  e.preventDefault(); const mine = ++run, question = $("q").value.trim(); if (!question) return;
+  out.replaceChildren(); status.className = "dim"; status.textContent = "Answering. The first question takes a few seconds longer while the model loads.";
+  try {
+    const d = await post("/api/answer", {question}); if (mine !== run) return; status.textContent = "";
+    const list = el("div", {className: "words"}), detail = el("div"), buttons = [];
+    d.words.forEach((w, i) => { const b = el("button", {className: "w", type: "button"}, show(w[0].word), el("small", {}, pct(w[0].p))); b.style.background = tint(w[0].p); b.setAttribute("aria-pressed", "false");
+      b.onclick = () => { buttons.forEach(x => x.setAttribute("aria-pressed", x === b)); inspect(question, d, i, detail); }; buttons.push(b); list.append(b); });
+    const p = el("p", {className: "dim"}, "The number is the chance the model gave that word piece. It shows confidence, not whether the answer is right. ");
+    if (d.trace_url) p.append(el("a", {href: d.trace_url, target: "_blank", rel: "noopener"}, "Open in Langfuse")); else p.append("Not saved: Langfuse is off.");
+    out.append(el("h2", {}, "Answer"), p, list, detail); buttons[0].click();
+  } catch (err) { if (mine === run) { status.className = "err"; status.textContent = err.message; } }
+};
+let pick = 0;
+async function inspect(question, d, i, box) {
+  const mine = ++pick; box.replaceChildren(el("p", {className: "dim"}, "Looking inside. This takes about 5 to 15 seconds."));
+  try {
+    const r = await post("/api/inspect", {question, written: d.words.slice(0, i).map(w => w[0].id), trace_id: d.trace_id}); if (mine !== pick) return;
+    const p = r.answer[0].p, chosen = show(r.answer[0].word), loss = x => Math.max(0, (p - x) / p);
+    const others = el("div", {className: "words"}, ...r.answer.map(a => chip(a.word, pct(a.p), a.p)));
+    const mattered = el("div", {className: "words"}, ...r.words.map(w => chip(w.word, pct(w.without), loss(w.without))));
+    const rows = r.layers.map(l => { const sure = l.top.filter(t => t.p >= .01).map(t => `${show(t.word)} ${pct(t.p)}`).join(", ");
+      return el("tr", {}, el("td", {className: "n"}, String(l.layer)), el("td", {className: sure ? "" : "dim"}, sure || "nothing readable yet"), el("td", {}, track(l.p)), el("td", {className: "n"}, pct(l.p)), el("td", {className: "n"}, pct(l.without))); });
+    const table = el("div", {className: "scroll"}, el("table", {}, el("thead", {}, el("tr", {}, ...["Layer", "Best guesses at this point", `Chance of "${chosen}"`, "", "Final chance without this layer"].map(t => el("th", {scope: "col"}, t)))), el("tbody", {}, ...rows)));
+    const seen = el("div", {className: "words"}), note = el("p", {className: "dim"}), select = el("select", {}, ...r.attention.map((a, k) => el("option", {value: k}, `Layer ${a.layer}`))); select.setAttribute("aria-label", "Attention layer");
+    const draw = () => { const a = r.attention[select.value], top = Math.max(...a.words, 1e-9); seen.replaceChildren(...a.words.map((v, k) => chip(r.words[k].word, pct(v), v / top))); note.textContent = `${pct(a.markers)} of this layer's attention went to hidden chat markers, not to these words.`; };
+    select.onchange = draw; select.value = r.attention.length - 1; draw();
+    box.replaceChildren(
+      el("h2", {}, `What else it considered instead of "${chosen}"`), others,
+      el("h2", {}, "Which words mattered"), el("p", {className: "dim"}, `Each word was blanked out in turn. The number is the chance of "${chosen}" without it, down from ${pct(p)}. Darker means it mattered more.`), mattered,
+      el("h2", {}, "How the answer formed, layer by layer"), el("p", {className: "dim"}, "What the model would have said if it had stopped at each layer. Early layers are usually unreadable, and guesses can appear in other languages. The last column shows the result with that one layer removed."), table,
+      el("h2", {}, "Where attention looked"), el("p", {className: "dim"}, "Only 8 of the 32 layers use attention that can be shown this way. Attention shows where the model looked, not why it answered."), select, note, seen);
+  } catch (err) { if (mine === pick) box.replaceChildren(el("p", {className: "err"}, err.message)); }
+}
+</script></html>

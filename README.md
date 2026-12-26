@@ -54,6 +54,7 @@ Measured on 26 December 2026 on an Apple M3 with 16 GB of memory, using `qwen3.5
 |---|---|---|
 | Unit tests, no model needed | 17 of 17 | `make test` |
 | Live Langflow, Langfuse and Hermes tests | 37 of 37 | `make test-live` |
+| Inside Qwen, checked against Ollama | 10 of 10 | `make test-inside` |
 | Evals: correct answer, correct tool, step limit | 10 of 10 each | `make eval` |
 | Traffic from 10 test users | 37 runs, 0 failed | `make simulate` |
 
@@ -74,6 +75,7 @@ Needs Docker, uv, Python 3.11+, Ollama 0.40.26 or later with `qwen3.5:4b` and `n
 | URL | What | Login (in `.env`) |
 |---|---|---|
 | http://localhost:8100 | Home page and chat (`make chat`) | none, local only |
+| http://localhost:8110 | Inside Qwen (`make inside`, Apple silicon only) | none, local only |
 | http://localhost:7870 | Langflow | `LANGFLOW_SUPERUSER`, `LANGFLOW_SUPERUSER_PASSWORD` |
 | http://localhost:3100 | Langfuse | `LANGFUSE_INIT_USER_EMAIL`, `LANGFUSE_INIT_USER_PASSWORD` |
 | https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2124 | Studio (`make dev`) | your LangSmith account |
@@ -135,6 +137,25 @@ Hermes is a separate app. Its [official Langfuse plugin](https://hermes-agent.no
 `make hermes-tokens` shows how much of each prompt was new or reused. [Case study: why Hermes used 11,000 tokens per call](reports/2026-12-26-hermes-token-diagnosis.md).
 
 Conversation text is stored, with recognizable keys and passwords removed. That filter is not perfect: set `HERMES_LANGFUSE_CAPTURE=metadata` to store no text. Activity while Langfuse is stopped is not recorded. To stop tracking, run `hermes plugins disable langfuse`.
+
+## Look inside the model
+
+Langfuse shows what an app sent and received. **Inside Qwen** shows how the model chose each word. Run `make inside` and open http://localhost:8110.
+
+![Inside Qwen page](reports/inside-qwen.png)
+
+| Section | Question it answers |
+|---|---|
+| Answer | How sure was it of each word, and what else did it consider? |
+| Which words mattered | What happens to the answer if one of your words is blanked out? |
+| Layer by layer | What would it have said at each of its 32 layers, and what if one layer is removed? |
+| Attention | Where did it look? (8 of 32 layers only) |
+
+It opens the model file Ollama already has, read-only, so nothing extra is downloaded. Confidence matches Ollama's within 5 percentage points in the tests. Each run is saved to the `langgraph` project in Langfuse with the tag `inside-qwen` and a `least_sure_word` score.
+
+Example: asked for the capital of the state containing Dallas, the model's best guess at layer 25 is "Texas", which the question never mentions. "Austin" leads from layer 30.
+
+Limits: this is evidence, not a full explanation of the model. Early layers are mostly unreadable, blanking a word or removing a layer is an artificial change, and confidence is not correctness. It works with `qwen3.5` only, with thinking off, questions up to 400 characters and answers up to 30 word pieces. It uses about 3.5 GB of memory and unloads after 5 minutes idle. It explains questions asked on this page, not past Hermes or Langflow runs.
 
 ## Live tests
 
