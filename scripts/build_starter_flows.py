@@ -11,14 +11,18 @@ if E["MODEL_PROVIDER"] == "anthropic":
     CHAT = "ext:anthropic:AnthropicModelComponent@official"
     CHAT_VALUES = {"model_name": E["ANTHROPIC_MODEL"], "api_key": "ANTHROPIC_API_KEY", "max_tokens": 1024}
 else:
-    CHAT = "ext:ollama:ChatOllamaComponent@official"
-    CHAT_VALUES = {**OLLAMA, "model_name": E["OLLAMA_MODEL"], "num_ctx": 4096, "timeout": 170}
+    CHAT = "LocalChatModel"  # custom component: thinking off, output limit
+    CHAT_VALUES = {**OLLAMA, "model_name": E["OLLAMA_MODEL"]}
 catalog = {n: c for group in lf.call("/api/v1/all").values() if isinstance(group, dict) for n, c in group.items() if isinstance(c, dict) and "template" in c}
 
 
 def custom(filename):
     code = (lf.ROOT / "infra/langflow/components/workspace" / filename).read_text()
     return lf.call("/api/v1/custom_component", {"code": code})["data"]
+
+
+if CHAT == "LocalChatModel":
+    catalog[CHAT] = custom("local_chat_model.py")
 
 
 def handle(value):

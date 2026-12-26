@@ -11,7 +11,7 @@ Self-hosted Langflow and LangGraph agents, traced in local Langfuse. See README.
 - `docs/`: searched by the sample agent; the evals depend on `docs/workspace.md`
 
 ## Commands
-Run `make` for the list. Before finishing a change: `make test`; for agent changes also `make eval` (about a minute on the local model).
+Run `make` for the list. Before finishing a change: `make test`; for Langflow or tracing changes also `make test-live`; for agent changes also `make eval` (about a minute on the local model).
 
 ## Rules
 - Read the current official docs before changing image tags, env vars or imports. Pin all versions.

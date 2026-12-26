@@ -345,7 +345,7 @@
         "list": false,
         "show": true,
         "multiline": true,
-        "value": "import httpx\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import MessageTextInput, Output\nfrom lfx.schema.message import Message\n\n\nclass LangGraphAgent(Component):\n    display_name = \"LangGraph Agent\"\n    description = \"Sends a message to the workspace's LangGraph agent through its /chat API.\"\n    icon = \"bot\"\n    name = \"LangGraphAgent\"\n\n    inputs = [\n        MessageTextInput(name=\"message\", display_name=\"Message\", required=True),\n        MessageTextInput(name=\"base_url\", display_name=\"Agent URL\", value=\"http://host.docker.internal:8100\", advanced=True),\n    ]\n    outputs = [Output(name=\"reply\", display_name=\"Reply\", method=\"ask\")]\n\n    async def ask(self) -> Message:\n        body = {\"message\": self.message, \"user_id\": \"langflow\"}\n        session = getattr(self.graph, \"session_id\", None)\n        if session:\n            body[\"session_id\"] = session\n        async with httpx.AsyncClient(timeout=180) as client:\n            response = await client.post(f\"{self.base_url.rstrip('/')}/chat\", json=body)\n        response.raise_for_status()\n        return Message(text=response.json()[\"reply\"])\n",
+        "value": "import httpx\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import MessageTextInput, Output\nfrom lfx.schema.message import Message\n\n\nclass LangGraphAgent(Component):\n    display_name = \"LangGraph Agent\"\n    description = \"Sends a message to the workspace's LangGraph agent through its /chat API.\"\n    icon = \"bot\"\n    name = \"LangGraphAgent\"\n\n    inputs = [\n        MessageTextInput(name=\"message\", display_name=\"Message\", required=True),\n        MessageTextInput(name=\"base_url\", display_name=\"Agent URL\", value=\"http://host.docker.internal:8100\", advanced=True),\n    ]\n    outputs = [Output(name=\"reply\", display_name=\"Reply\", method=\"ask\")]\n\n    async def ask(self) -> Message:\n        body = {\"message\": self.message, \"user_id\": str(self.user_id or \"langflow\"), \"tags\": [\"langflow\"]}\n        session = getattr(self.graph, \"session_id\", None)\n        if session:\n            body[\"session_id\"] = session\n        async with httpx.AsyncClient(timeout=180) as client:\n            response = await client.post(f\"{self.base_url.rstrip('/')}/chat\", json=body)\n        response.raise_for_status()\n        return Message(text=response.json()[\"reply\"])\n",
         "fileTypes": [],
         "file_path": "",
         "password": false,
@@ -427,7 +427,7 @@
       "metadata": {
        "component_class_name": "LangGraphAgent",
        "module": "custom_components.langgraph_agent",
-       "code_hash": "53c3e8edbceb",
+       "code_hash": "fead3a25dd2c",
        "dependencies": {
         "total_dependencies": 2,
         "dependencies": [

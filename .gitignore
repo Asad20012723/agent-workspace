@@ -8,3 +8,4 @@ __pycache__/
 backups/
 *.log
 .DS_Store
+.test-users.json

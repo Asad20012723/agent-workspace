@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 LANGFUSE = docker compose -f infra/langfuse/docker-compose.yml -f infra/langfuse/docker-compose.override.yml --env-file .env
 LANGFLOW = docker compose -f infra/langflow/docker-compose.yml --env-file .env
-.PHONY: help setup up stop down status logs dev chat test eval backup flow-export flow-import
+.PHONY: test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
 
 help:         ## Show the commands
 	@grep -E '^[a-z-]+: *##' $(MAKEFILE_LIST) | sed 's/: *## /	/'
@@ -33,6 +33,16 @@ chat:         ## Start the chat service and home page (port 8100)
 	uv run uvicorn workspace.api:app --host 127.0.0.1 --port 8100
 test:         ## Run the tests (no model calls)
 	uv run pytest -q
+test-live:    ## Test the running Langflow and Langfuse (needs test-users and make chat)
+	uv run pytest tests_live -q
+test-users:   ## Create 10 Langflow test accounts
+	python3 scripts/test_users.py create
+simulate:     ## Send traffic from the test accounts
+	python3 scripts/simulate_usage.py
+usage:        ## Show usage per user
+	@python3 scripts/usage_report.py
+dashboards:   ## Create or refresh the Langfuse usage dashboards
+	python3 scripts/dashboards.py
 eval:         ## Run the 10-example eval and save scores to Langfuse
 	uv run python evals/run.py
 backup:       ## Stop briefly and save all volumes to backups/

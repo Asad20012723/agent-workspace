@@ -17,7 +17,7 @@ class LangGraphAgent(Component):
     outputs = [Output(name="reply", display_name="Reply", method="ask")]
 
     async def ask(self) -> Message:
-        body = {"message": self.message, "user_id": "langflow"}
+        body = {"message": self.message, "user_id": str(self.user_id or "langflow"), "tags": ["langflow"]}
         session = getattr(self.graph, "session_id", None)
         if session:
             body["session_id"] = session

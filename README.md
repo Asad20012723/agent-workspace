@@ -2,7 +2,7 @@
 
 Build agents visually in Langflow or in Python with LangGraph, and see every run in one self-hosted Langfuse.
 
-Test results: [reports/2026-12-26-build-and-test.md](reports/2026-12-26-build-and-test.md)
+Test results: [users and regression](reports/2026-12-26-users-and-regression.md), [reports/2026-12-26-build-and-test.md](reports/2026-12-26-build-and-test.md)
 
 ## Setup
 
@@ -49,6 +49,25 @@ Custom components live in `infra/langflow/components/`. After changing one, run 
 ## Find a trace
 
 Chat replies link to their trace. Otherwise open Langfuse, pick the `langgraph` or `langflow` project, and filter by session, user or tag.
+
+## See who uses what
+
+| Question | Where in Langfuse |
+|---|---|
+| Who uses the most? | **Dashboards > Usage by user**, or `make usage` for readable names |
+| What did one person do? | **Users**, then click the user |
+| What was said in one conversation? | **Sessions** |
+| What happened inside one run? | **Tracing**, then click a run: every step, prompt, tool call, token count and duration |
+| What failed? | **Tracing**, search `level:ERROR` |
+| What is slow? | **Usage by user > Slowest steps** |
+
+Langflow records user IDs rather than names. Each named tile on the dashboard shows its ID, and `make usage` translates them. `make dashboards` refreshes the dashboards after adding test users.
+Cost shows $0 because the local model is free; use tokens to compare people.
+
+## Live tests
+
+`make test-users` creates 10 Langflow accounts (logins in `.test-users.json`, never committed), `make simulate` sends traffic from them, and `make test-live` tests the running system (needs `make chat`).
+`python3 scripts/test_users.py remove` deletes those accounts and their flows.
 
 ## Evals
 
