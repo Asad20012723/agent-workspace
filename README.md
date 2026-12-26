@@ -4,10 +4,10 @@ Build agents visually in Langflow or in Python with LangGraph, and see every run
 
 ## Setup
 
-Needs Docker, uv, Python 3.11+, Ollama with `nomic-embed-text` (`ollama pull nomic-embed-text`), and about 10 GB of free disk.
+Needs Docker, uv, Python 3.11+, Ollama with `qwen3.5:4b` and `nomic-embed-text` (`ollama pull` each), and about 10 GB of free disk.
 
 1. `python3 scripts/gen_env.py` creates `.env` with random secrets.
-2. Add your `ANTHROPIC_API_KEY` to `.env`, or set `MODEL_PROVIDER=ollama` (needs about 4 GB of free memory).
+2. Models run locally in Ollama by default (about 4 GB of free memory). To use Claude instead, set `MODEL_PROVIDER=anthropic` and add your `ANTHROPIC_API_KEY` in `.env`.
 3. `make setup`
 
 | URL | What | Login (in `.env`) |
@@ -72,8 +72,8 @@ docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindept
 
 ## Troubleshooting
 
-- **Free disk keeps falling:** macOS swap is growing because memory is full. `make stop`, close other apps, and check `make status`.
-- **`/chat` returns 503:** `ANTHROPIC_API_KEY` is missing. Add it and restart `make chat`.
+- **Free disk keeps falling:** macOS swap is growing because memory is full. `make stop`, unload the model with `ollama stop qwen3.5:4b`, close other apps, and check `make status`.
+- **`/chat` returns 503:** `MODEL_PROVIDER` is `anthropic` but the key is missing. Add it and restart `make chat`.
 - **A flow says the API key is missing:** run `make up` after adding it to `.env`.
 - **Document Q&A can't embed:** open Ollama and run `ollama pull nomic-embed-text`.
 - **"operation not permitted" on a mount:** macOS blocks Docker from Downloads. Components are copied in, not mounted.

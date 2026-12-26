@@ -17,5 +17,5 @@ def chat_model():
     if s.model_provider == "ollama":
         from langchain_ollama import ChatOllama
 
-        return ChatOllama(model=s.ollama_model, base_url=s.ollama_base_url, num_ctx=8192)
+        return ChatOllama(model=s.ollama_model, base_url=s.ollama_base_url, num_ctx=4096)
     raise ModelNotConfigured(f"Unknown MODEL_PROVIDER {s.model_provider!r}; use anthropic or ollama.")

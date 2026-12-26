@@ -12,7 +12,7 @@ if E["MODEL_PROVIDER"] == "anthropic":
     CHAT_VALUES = {"model_name": E["ANTHROPIC_MODEL"], "api_key": "ANTHROPIC_API_KEY", "max_tokens": 1024}
 else:
     CHAT = "ext:ollama:ChatOllamaComponent@official"
-    CHAT_VALUES = {**OLLAMA, "model_name": E["OLLAMA_MODEL"], "num_ctx": 8192, "timeout": 170}
+    CHAT_VALUES = {**OLLAMA, "model_name": E["OLLAMA_MODEL"], "num_ctx": 4096, "timeout": 170}
 catalog = {n: c for group in lf.call("/api/v1/all").values() if isinstance(group, dict) for n, c in group.items() if isinstance(c, dict) and "template" in c}
 
 
