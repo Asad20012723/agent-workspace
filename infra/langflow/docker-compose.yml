@@ -1,0 +1,60 @@
+name: agentws-langflow
+services:
+  langflow:
+    image: langflowai/langflow:1.14.1@sha256:dc6cfd3439a5996644bfccc0a4ef6cc14c6a1006378a8ebb6a6b4d3353ae1f33
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["127.0.0.1:7870:7860"]
+    environment:
+      LANGFLOW_HOST: 0.0.0.0
+      LANGFLOW_PORT: 7860
+      LANGFLOW_WORKERS: 1
+      LANGFLOW_DATABASE_URL: postgresql://langflow:${LANGFLOW_POSTGRES_PASSWORD:?run scripts/gen_env.py}@postgres:5432/langflow
+      LANGFLOW_CONFIG_DIR: /app/langflow
+      LANGFLOW_AUTO_LOGIN: "false"
+      LANGFLOW_NEW_USER_IS_ACTIVE: "false"
+      LANGFLOW_SUPERUSER: ${LANGFLOW_SUPERUSER:?}
+      LANGFLOW_SUPERUSER_PASSWORD: ${LANGFLOW_SUPERUSER_PASSWORD:?}
+      LANGFLOW_SECRET_KEY: ${LANGFLOW_SECRET_KEY:?}
+      DO_NOT_TRACK: "true"
+      LANGFLOW_CORS_ORIGINS: http://localhost:7870,http://127.0.0.1:7870
+      # Only the Mac host is exempt from the private-address block (Ollama and the agent API).
+      LANGFLOW_SSRF_ALLOWED_HOSTS: host.docker.internal
+      LANGFLOW_COMPONENTS_PATH: /app/langflow/components   # filled by scripts/sync_components.sh
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # Langflow stores it as an encrypted global variable
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFLOW_LANGFUSE_PUBLIC_KEY:?}
+      LANGFUSE_SECRET_KEY: ${LANGFLOW_LANGFUSE_SECRET_KEY:?}
+    volumes: ["langflow_data:/app/langflow"]
+    networks: [default, shared]
+    mem_limit: 2500m
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:7860/health', timeout=4)\""]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+      start_period: 240s
+  postgres:
+    # Same pinned image as Langfuse (saves disk) but a separate container, volume and password.
+    image: docker.io/postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: langflow
+      POSTGRES_PASSWORD: ${LANGFLOW_POSTGRES_PASSWORD:?}
+      POSTGRES_DB: langflow
+    volumes: ["langflow_postgres:/var/lib/postgresql/data"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+volumes:
+  langflow_data:
+  langflow_postgres:
+networks:
+  shared:
+    name: agentws-shared
+    external: true
