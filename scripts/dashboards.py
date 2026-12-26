@@ -57,6 +57,8 @@ def build(project):
         (widget(project, "Failed steps by name", "HORIZONTAL_BAR", [("count", "count")], ["name"], [is_("level", "ERROR")], top), 6, 6),
         (widget(project, "Tokens by model", "HORIZONTAL_BAR", [("totalTokens", "sum")], ["providedModelName"], [LLM], top), 6, 6),
     ]
+    if hermes:
+        tiles.append((widget(project, "New input tokens per LLM call", "BAR_TIME_SERIES", [("inputTokens", "avg")], filters=[LLM]), 12, 6))
     for name, me in ({} if hermes else load()).items():
         user_id = me["id"] if project == "langflow" else name
         # named tiles, because Langflow records user IDs rather than names

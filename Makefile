@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 LANGFUSE = docker compose -f infra/langfuse/docker-compose.yml -f infra/langfuse/docker-compose.override.yml --env-file .env
 LANGFLOW = docker compose -f infra/langflow/docker-compose.yml --env-file .env
-.PHONY: publish test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
+.PHONY: hermes-tokens publish test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
 
 help:         ## Show the commands
 	@grep -E '^[a-z-]+: *##' $(MAKEFILE_LIST) | sed 's/: *## /	/'
@@ -41,6 +41,8 @@ simulate:     ## Send traffic from the test accounts
 	python3 scripts/simulate_usage.py
 usage:        ## Show usage per user
 	@python3 scripts/usage_report.py
+hermes-tokens: ## Show why Hermes calls are large or slow
+	@python3 scripts/hermes_tokens.py
 dashboards:   ## Create or refresh the Langfuse usage dashboards
 	python3 scripts/dashboards.py
 eval:         ## Run the 10-example eval and save scores to Langfuse

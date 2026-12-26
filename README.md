@@ -103,6 +103,8 @@ Hermes is a separate app. Its [official Langfuse plugin](https://hermes-agent.no
 2. `hermes plugins install langfuse --enable`
 3. `python3 scripts/dashboards.py hermes` creates the **Hermes activity** dashboard. `make usage` lists tokens per conversation and tool calls.
 
+`make hermes-tokens` shows how much of each prompt was new or reused. [Case study: why Hermes used 11,000 tokens per call](reports/2026-12-26-hermes-token-diagnosis.md).
+
 Conversation text is stored, with recognizable keys and passwords removed. That filter is not perfect: set `HERMES_LANGFUSE_CAPTURE=metadata` to store no text. Activity while Langfuse is stopped is not recorded. To stop tracking, run `hermes plugins disable langfuse`.
 
 ## Live tests
