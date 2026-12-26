@@ -15,6 +15,7 @@ flowchart LR
   Langflow --> Ollama
   Agent -- langgraph project --> Langfuse
   Langflow -- langflow project --> Langfuse
+  Hermes[Hermes Agent, optional] -- hermes project --> Langfuse
 ```
 
 ## Results
@@ -24,7 +25,7 @@ Measured on 26 December 2026 on an Apple M3 with 16 GB of memory, using `qwen3.5
 | Suite | Result | Run it |
 |---|---|---|
 | Unit tests, no model needed | 17 of 17 | `make test` |
-| Live Langflow and Langfuse tests | 35 of 35 | `make test-live` |
+| Live Langflow, Langfuse and Hermes tests | 37 of 37 | `make test-live` |
 | Evals: correct answer, correct tool, step limit | 10 of 10 each | `make eval` |
 | Traffic from 10 test users | 37 runs, 0 failed | `make simulate` |
 
@@ -93,6 +94,16 @@ Chat replies link to their trace. Otherwise open Langfuse, pick the `langgraph` 
 
 Langflow records user IDs rather than names. Each named tile on the dashboard shows its ID, and `make usage` translates them. `make dashboards` refreshes the dashboards after adding test users.
 Cost shows $0 because the local model is free; use tokens to compare people.
+
+## Track Hermes Agent
+
+Hermes is a separate app. Its [official Langfuse plugin](https://hermes-agent.nousresearch.com/docs/plugins/langfuse) records each turn, model call, tool call, subagent and error in the `hermes` project.
+
+1. Copy `HERMES_LANGFUSE_PUBLIC_KEY` and `HERMES_LANGFUSE_SECRET_KEY` from `.env` to `~/.hermes/.env`, and add `HERMES_LANGFUSE_BASE_URL=http://localhost:3100`. Do this first: without the URL, the plugin sends to Langfuse Cloud.
+2. `hermes plugins install langfuse --enable`
+3. `python3 scripts/dashboards.py hermes` creates the **Hermes activity** dashboard. `make usage` lists tokens per conversation and tool calls.
+
+Conversation text is stored, with recognizable keys and passwords removed. That filter is not perfect: set `HERMES_LANGFUSE_CAPTURE=metadata` to store no text. Activity while Langfuse is stopped is not recorded. To stop tracking, run `hermes plugins disable langfuse`.
 
 ## Live tests
 

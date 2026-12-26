@@ -21,6 +21,7 @@ Run `make` for the list. Before finishing a change: `make test`; for Langflow or
 - Never run `docker compose down -v` or delete volumes without asking.
 - Don't stop, change or share databases with the user's other containers (n8n, Odoo, Postgres).
 - No trace data to LangSmith or Langfuse Cloud. Keep product telemetry off.
+- Hermes (`~/.hermes`) is the user's own app: ask before changing it. Its traces hold private conversations, so keep them and screenshots of them out of this repo.
 - Trace every agent with `traced()` and `run_agent()` from `workspace.tracing`.
 - Agents must keep working when Langfuse is down. Tests must not call a real model.
 - This Mac has 16 GB of memory: check `make status` before starting more services.

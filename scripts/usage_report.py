@@ -9,7 +9,8 @@ ERROR = {"column": "level", "operator": "=", "value": "ERROR", "type": "string"}
 
 
 def rows(project, days=30):
-    by = lambda metrics, *filters: {r["userId"]: r for r in fuse.metrics(project, metrics, ["userId"], filters, days)}  # Langfuse flags failed steps, not whole runs
+    who = "sessionId" if project == "hermes" else "userId"  # Hermes has one user, so split by conversation
+    by = lambda metrics, *filters: {r[who]: r for r in fuse.metrics(project, metrics, [who], filters, days)}  # Langfuse flags failed steps, not whole runs
     num = lambda row, field: float((row or {}).get(field) or 0)
     runs = by([("count", "count"), ("latency", "avg")], ROOT)
     llm = by([("totalTokens", "sum"), ("inputTokens", "sum"), ("outputTokens", "sum"), ("count", "count")], LLM)
@@ -35,6 +36,9 @@ if __name__ == "__main__":
     days = int(sys.argv[1]) if len(sys.argv) > 1 else 30
     for project in fuse.KEYS:
         print(f"\n{project}, last {days} days")
-        print(f"{'user':28}{'runs':>6}{'LLM calls':>11}{'input':>9}{'output':>9}{'tokens':>9}{'avg sec':>9}{'failed LLM':>12}")
+        print(f"{'conversation' if project == 'hermes' else 'user':28}{'runs':>6}{'LLM calls':>11}{'input':>9}{'output':>9}{'tokens':>9}{'avg sec':>9}{'failed LLM':>12}")
         for r in rows(project, days):
             print(f"{r['user'][:27]:28}{r['runs']:>6}{r['llm_calls']:>11}{r['input']:>9}{r['output']:>9}{r['tokens']:>9}{r['avg_s']:>9}{r['failed']:>12}")
+        if project == "hermes":
+            tools = fuse.metrics(project, [("count", "count")], ["name"], [{"column": "type", "operator": "=", "value": "TOOL", "type": "string"}], days)
+            print("tools: " + (", ".join(f"{t['name'].removeprefix('Tool: ')} {t['count_count']}" for t in tools) or "none"))

@@ -1,7 +1,11 @@
-"""Create or refresh the "Usage by user" dashboard in both Langfuse projects.
+"""Create or refresh the usage dashboards: python3 scripts/dashboards.py [project ...]
+
+Langflow and LangGraph are broken down by user, Hermes by tool and conversation.
 
 Uses Langfuse's dashboard API, which is still marked unstable: re-check it when upgrading.
 """
+import sys
+
 import fuse
 from test_users import load
 
@@ -11,6 +15,7 @@ API = "/api/public/unstable"
 is_ = lambda column, value: {"column": column, "operator": "=", "value": value, "type": "string"}
 ROOT = {"column": "isRootObservation", "operator": "=", "value": True, "type": "boolean"}
 LLM = is_("type", "GENERATION")
+TOOL = is_("type", "TOOL")
 
 
 def widget(project, name, chart, metrics, dimensions=(), filters=(), config=None, note=""):
@@ -35,20 +40,24 @@ def clear(project):
 def build(project):
     clear(project)
     top = {"row_limit": 20}
+    hermes = project == "hermes"
+    split, by = ("conversation", "sessionId") if hermes else ("user", "userId")
     tiles = [  # (widget id, width, height)
         (widget(project, "Total runs", "NUMBER", [("count", "count")], filters=[ROOT]), 3, 6),
         (widget(project, "LLM calls", "NUMBER", [("count", "count")], filters=[LLM]), 3, 6),
         (widget(project, "Total tokens", "NUMBER", [("totalTokens", "sum")], filters=[LLM]), 3, 6),
         (widget(project, "Failed steps", "NUMBER", [("count", "count")], filters=[is_("level", "ERROR")]), 3, 6),
-        (widget(project, "Tokens by user", "HORIZONTAL_BAR", [("totalTokens", "sum")], ["userId"], [LLM], top), 6, 6),
-        (widget(project, "Runs by user", "HORIZONTAL_BAR", [("count", "count")], ["userId"], [ROOT], top), 6, 6),
+        (widget(project, f"Tokens by {split}", "HORIZONTAL_BAR", [("totalTokens", "sum")], [by], [LLM], top), 6, 6),
+        (widget(project, "Tool calls", "HORIZONTAL_BAR", [("count", "count")], ["name"], [TOOL], top) if hermes
+         else widget(project, "Runs by user", "HORIZONTAL_BAR", [("count", "count")], ["userId"], [ROOT], top), 6, 6),
         (widget(project, "Tokens over time", "BAR_TIME_SERIES", [("totalTokens", "sum")], filters=[LLM]), 6, 6),
-        (widget(project, "Runs by flow or agent", "HORIZONTAL_BAR", [("count", "count")], ["traceName"], [ROOT], top), 6, 6),
+        (widget(project, "Runs by source", "HORIZONTAL_BAR", [("count", "count")], ["tags"], [ROOT], top) if hermes
+         else widget(project, "Runs by flow or agent", "HORIZONTAL_BAR", [("count", "count")], ["traceName"], [ROOT], top), 6, 6),
         (widget(project, "Slowest steps (p95)", "HORIZONTAL_BAR", [("latency", "p95")], ["name"], config=top), 12, 6),
         (widget(project, "Failed steps by name", "HORIZONTAL_BAR", [("count", "count")], ["name"], [is_("level", "ERROR")], top), 6, 6),
         (widget(project, "Tokens by model", "HORIZONTAL_BAR", [("totalTokens", "sum")], ["providedModelName"], [LLM], top), 6, 6),
     ]
-    for name, me in load().items():
+    for name, me in ({} if hermes else load()).items():
         user_id = me["id"] if project == "langflow" else name
         # named tiles, because Langflow records user IDs rather than names
         tiles.append((widget(project, f"{name}: tokens", "NUMBER", [("totalTokens", "sum")], filters=[LLM, is_("userId", user_id)], note=f"ID {user_id[:13]}"), 3, 6))
@@ -58,10 +67,10 @@ def build(project):
             x, y, row = 0, y + row, 0
         placed.append({"type": "widget", "id": f"tile-{i}", "widgetId": wid, "x": x, "y": y, "width": w, "height": h})
         x, row = x + w, max(row, h)
-    d = fuse.call(project, f"{API}/dashboards", {"name": NAME, "description": f"{MARK} Who uses what, and how much.", "definition": {"widgets": placed}})
+    d = fuse.call(project, f"{API}/dashboards", {"name": "Hermes activity" if hermes else NAME, "description": f"{MARK} {'What Hermes does' if hermes else 'Who uses what'}, and how much.", "definition": {"widgets": placed}})
     print(f"{project}: {len(tiles)} charts, http://localhost:3100/project/{project}/dashboards/{d['id']}")
 
 
 if __name__ == "__main__":
-    for p in fuse.KEYS:
+    for p in sys.argv[1:] or fuse.KEYS:
         build(p)
