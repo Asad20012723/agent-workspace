@@ -90,6 +90,10 @@ def main():
     f.edge("Prompt-doc1", "prompt", "Model-doc1", "input_value").edge("Model-doc1", "text_output", "Join-doc1", "answer")
     f.edge("Search-doc1", "sources", "Join-doc1", "sources").edge("Join-doc1", "prompt", "ChatOutput-doc1", "input_value").save()
 
+    f = Flow("Example: LangGraph agent", "example-langgraph-agent", "Calls the LangGraph agent. Start it first with: make chat")
+    f.node("ChatInput-lg1", "ChatInput", (0, 0)).node("Agent-lg1", "LangGraphAgent", (400, 0), spec=custom("langgraph_agent.py")).node("ChatOutput-lg1", "ChatOutput", (800, 0))
+    f.edge("ChatInput-lg1", "message", "Agent-lg1", "message").edge("Agent-lg1", "reply", "ChatOutput-lg1", "input_value").save()
+
 
 if __name__ == "__main__":
     main()

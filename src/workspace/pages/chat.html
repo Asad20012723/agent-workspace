@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Chat</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem}#log{min-height:50vh}.m{white-space:pre-wrap;padding:.6rem .8rem;margin:.6rem 0;border-radius:.5rem;border:1px solid #8886}.you{margin-left:20%}.err{border-color:#c33}small{display:block;opacity:.8}form{display:flex;gap:.5rem}input{flex:1;font:inherit;padding:.6rem}button{font:inherit;padding:.6rem 1rem}</style>
+<p><a href="/">Home</a></p><h1>Chat</h1><div id="log" aria-live="polite"></div>
+<form id="f"><input id="q" aria-label="Message" placeholder="Ask something" required maxlength="8000" autofocus><button>Send</button></form>
+<script>
+const session = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+const log = document.getElementById("log"), q = document.getElementById("q"), button = document.querySelector("button");
+function add(text, cls) { const d = document.createElement("div"); d.className = "m " + cls; d.textContent = text; log.append(d); d.scrollIntoView(); return d; }
+document.getElementById("f").onsubmit = async e => {
+  e.preventDefault(); const message = q.value.trim(); if (!message) return;
+  add(message, "you"); q.value = ""; button.disabled = true; const box = add("Thinking...", "bot");
+  try {
+    const r = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message, session_id: session, tags: ["chat-page"]})});
+    const d = await r.json(); if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Request failed");
+    box.textContent = d.reply; const s = document.createElement("small");
+    if (d.trace_url) { const a = document.createElement("a"); a.href = d.trace_url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "View trace"; s.append(a); } else s.textContent = "Not traced (Langfuse is unavailable)";
+    if (d.tools.length) s.append(" | tools: " + d.tools.join(", ")); box.append(s);
+  } catch (err) { box.className = "m err"; box.textContent = err.message; }
+  button.disabled = false; q.focus();
+};
+</script></html>
