@@ -20,7 +20,7 @@ flowchart LR
   Hermes -- hermes project --> Langfuse
 ```
 
-[Setup](#setup) · [What was tested](#what-was-tested) · [Results](#results) · [Build](#build) · [Monitor](#monitor) · [Test](#test) · [Maintain](#maintain) · [Troubleshooting](#troubleshooting)
+[Setup](#setup) · [What was tested](#what-was-tested) · [Results](#results) · [Build](#build) · [Monitor](#monitor) · [Test](#test) · [Maintain](#maintain) · [Troubleshooting](#troubleshooting) · [References](#references)
 
 ## Setup
 
@@ -196,6 +196,47 @@ docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindept
 - **"operation not permitted" on a mount:** macOS blocks Docker from Downloads. Components are copied in, not mounted.
 - **Studio can't connect:** use Chrome; Safari blocks localhost from hosted pages.
 - **Never run `docker compose down -v`.** It deletes your flows and traces.
+
+## References
+
+### Projects used
+
+| Project | Used for |
+|---|---|
+| [langfuse/langfuse](https://github.com/langfuse/langfuse) | Traces, dashboards and evals; source of the base compose file |
+| [langfuse/langfuse-python](https://github.com/langfuse/langfuse-python) | Sending traces and eval scores from Python |
+| [langflow-ai/langflow](https://github.com/langflow-ai/langflow) | Visual flow builder |
+| [langchain-ai/langgraph](https://github.com/langchain-ai/langgraph) | The coded agent and the Studio server |
+| [langchain-ai/langchain](https://github.com/langchain-ai/langchain) | Connecting to Ollama and Claude models |
+| [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) | The personal agent we tracked |
+| [NousResearch/hermes-official-plugins](https://github.com/NousResearch/hermes-official-plugins/tree/main/langfuse) | Hermes's Langfuse plugin |
+| [ollama/ollama](https://github.com/ollama/ollama) | Running the models locally |
+| [fastapi/fastapi](https://github.com/fastapi/fastapi) | Chat API |
+| [qdrant/qdrant-client](https://github.com/qdrant/qdrant-client) | Document search in Langflow |
+
+Models: [qwen3.5](https://ollama.com/library/qwen3.5) and [nomic-embed-text](https://ollama.com/library/nomic-embed-text).
+
+### Documentation
+
+- **Langfuse setup:** [Docker Compose](https://langfuse.com/self-hosting/deployment/docker-compose), [configuration](https://langfuse.com/self-hosting/configuration), [automatic project creation](https://langfuse.com/self-hosting/administration/headless-initialization), [v3 to v4 upgrade](https://langfuse.com/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4), [Python SDK v4 to v5](https://langfuse.com/docs/observability/sdk/upgrade-path/python-v4-to-v5)
+- **Langfuse features:** [users](https://langfuse.com/docs/observability/features/users), [dashboards](https://langfuse.com/docs/metrics/features/custom-dashboards), [metrics API](https://langfuse.com/docs/metrics/features/metrics-api), [experiments](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk)
+- **Connecting each tool:** [LangGraph](https://langfuse.com/integrations/frameworks/langchain), [Langflow](https://langfuse.com/integrations/no-code/langflow), [Hermes](https://langfuse.com/integrations/other/hermes)
+- **LangGraph:** [Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api), [application structure](https://docs.langchain.com/langsmith/application-structure), [CLI](https://docs.langchain.com/langsmith/cli)
+
+### Research behind the Hermes and Ollama findings
+
+- [ollama #19962](https://github.com/ollama/ollama/issues/19962): a report of saved prompts being discarded too early
+- [ollama #20012](https://github.com/ollama/ollama/pull/20012): keeps a chat's restore points unless memory is short
+- [ollama #19745](https://github.com/ollama/ollama/pull/19745): saves inactive conversations to disk
+
+### Further reading: how models work inside
+
+We looked into these but this project doesn't use them.
+
+- [Verbalizable Representations Form a Global Workspace in Language Models](https://transformer-circuits.pub/2026/workspace/index.html), with code in [anthropics/jacobian-lens](https://github.com/anthropics/jacobian-lens)
+- [Qwen-Scope paper](https://arxiv.org/abs/2605.11887) and [scasella/qwen-scope-lab](https://github.com/scasella/qwen-scope-lab)
+- [Neuronpedia](https://github.com/hijohnnylin/neuronpedia) ([docs](https://docs.neuronpedia.org/)), [circuit-tracer](https://github.com/decoderesearch/circuit-tracer) and [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens)
+- [OLMoTrace](https://allenai.org/blog/olmotrace): tracing a model's answer back to its training data
 
 ## License
 
