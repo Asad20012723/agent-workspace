@@ -229,15 +229,6 @@ Models: [qwen3.5](https://ollama.com/library/qwen3.5) and [nomic-embed-text](htt
 - [ollama #20012](https://github.com/ollama/ollama/pull/20012): keeps a chat's restore points unless memory is short
 - [ollama #19745](https://github.com/ollama/ollama/pull/19745): saves inactive conversations to disk
 
-### Further reading: how models work inside
-
-We looked into these but this project doesn't use them.
-
-- [Verbalizable Representations Form a Global Workspace in Language Models](https://transformer-circuits.pub/2026/workspace/index.html), with code in [anthropics/jacobian-lens](https://github.com/anthropics/jacobian-lens)
-- [Qwen-Scope paper](https://arxiv.org/abs/2605.11887) and [scasella/qwen-scope-lab](https://github.com/scasella/qwen-scope-lab)
-- [Neuronpedia](https://github.com/hijohnnylin/neuronpedia) ([docs](https://docs.neuronpedia.org/)), [circuit-tracer](https://github.com/decoderesearch/circuit-tracer) and [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens)
-- [OLMoTrace](https://allenai.org/blog/olmotrace): tracing a model's answer back to its training data
-
 ## License
 
 [MIT](LICENSE). Langfuse, Langflow and Hermes Agent are separate projects with their own licenses. `infra/langfuse/docker-compose.yml` comes from Langfuse, and the exported flows include Langflow component code.
