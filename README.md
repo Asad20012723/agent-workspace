@@ -20,23 +20,38 @@ flowchart LR
   Hermes -- hermes project --> Langfuse
 ```
 
-## Testing Langfuse with three tools
+[Setup](#setup) · [What was tested](#what-was-tested) · [Results](#results) · [Build](#build) · [Monitor](#monitor) · [Test](#test) · [Maintain](#maintain) · [Troubleshooting](#troubleshooting)
+
+## Setup
+
+Needs Docker, uv, Python 3.11+, Ollama 0.40.26 or later with `qwen3.5:4b` and `nomic-embed-text` (`ollama pull` each), and about 10 GB of free disk.
+
+1. `git clone https://github.com/Asad20012723/agent-workspace.git && cd agent-workspace`
+2. `python3 scripts/gen_env.py` creates `.env` with random secrets.
+3. Models run locally in Ollama by default (about 4 GB of free memory). To use Claude instead, set `MODEL_PROVIDER=anthropic` and add your `ANTHROPIC_API_KEY` in `.env`.
+4. `make setup` installs the packages, starts the containers and adds the starter flows.
+5. `make chat` starts the home page and chat at http://localhost:8100.
+
+| URL | What | Login (in `.env`) |
+|---|---|---|
+| http://localhost:8100 | Home page and chat (`make chat`) | none, local only |
+| http://localhost:7870 | Langflow | `LANGFLOW_SUPERUSER`, `LANGFLOW_SUPERUSER_PASSWORD` |
+| http://localhost:3100 | Langfuse | `LANGFUSE_INIT_USER_EMAIL`, `LANGFUSE_INIT_USER_PASSWORD` |
+| https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2124 | Studio (`make dev`) | your LangSmith account |
+
+Studio's page is hosted by LangChain and talks to the server on your Mac from your browser. LangSmith tracing is off.
+
+## Daily use
+
+`make up`, `make chat`, `make dev`, `make status`, and `make stop` when finished (frees about 4 GB of memory). Run `make` to list every command.
+
+## What was tested
 
 | Tool | What it is | How it connects | What we checked in Langfuse |
 |---|---|---|---|
 | **LangGraph** | Agents written in Python | Langfuse SDK callback, in `src/workspace/tracing.py` | Model and tool steps, sessions, users, eval scores |
 | **Langflow** | Visual flow builder | Built-in Langfuse support, set with environment variables | Usage for 10 test users, flows, failures, separation from other projects |
 | **Hermes Agent** | Ready-made personal agent | Official Langfuse plugin | Turns, tool calls, failed calls, secret removal, new and reused tokens |
-
-Recorded on 26 December 2026, almost all of it test traffic:
-
-| Project | Runs | LLM calls | Tool calls | Failed steps | Tokens |
-|---|---|---|---|---|---|
-| `langgraph` | 58 | 110 | 53 | 0 | 54,020 |
-| `langflow` | 104 | 115 | 20 | 10 | 29,552 |
-| `hermes` | 14 | 39 | 23 | 3 | 257,064 |
-
-Some failures were deliberate, to check that errors show up. These totals describe different test work, so they are not a speed or quality ranking.
 
 **What Langfuse helped us find**
 
@@ -59,39 +74,32 @@ Measured on 26 December 2026 on an Apple M3 with 16 GB of memory, using `qwen3.5
 
 The badge covers the unit tests, which run on GitHub after every push. The other suites need the running apps and the local model, so they run on the Mac.
 
+### Recorded usage
+
+Recorded on 26 December 2026, almost all of it test traffic:
+
+| Project | Runs | LLM calls | Tool calls | Failed steps | Tokens |
+|---|---|---|---|---|---|
+| `langgraph` | 58 | 110 | 53 | 0 | 54,020 |
+| `langflow` | 104 | 115 | 20 | 10 | 29,552 |
+| `hermes` | 14 | 39 | 23 | 3 | 257,064 |
+
+Some failures were deliberate, to check that errors show up. These totals describe different test work, so they are not a speed or quality ranking.
+
 Full reports: [users, features and regression](reports/2026-12-26-users-and-regression.md), [Hermes token diagnosis](reports/2026-12-26-hermes-token-diagnosis.md), and [build and acceptance checks](reports/2026-12-26-build-and-test.md).
 
 ![Langfuse dashboard showing usage by user](reports/usage-dashboard.png)
 
-## Setup
+## Build
 
-Needs Docker, uv, Python 3.11+, Ollama 0.40.26 or later with `qwen3.5:4b` and `nomic-embed-text` (`ollama pull` each), and about 10 GB of free disk.
-
-1. `python3 scripts/gen_env.py` creates `.env` with random secrets.
-2. Models run locally in Ollama by default (about 4 GB of free memory). To use Claude instead, set `MODEL_PROVIDER=anthropic` and add your `ANTHROPIC_API_KEY` in `.env`.
-3. `make setup`
-
-| URL | What | Login (in `.env`) |
-|---|---|---|
-| http://localhost:8100 | Home page and chat (`make chat`) | none, local only |
-| http://localhost:7870 | Langflow | `LANGFLOW_SUPERUSER`, `LANGFLOW_SUPERUSER_PASSWORD` |
-| http://localhost:3100 | Langfuse | `LANGFUSE_INIT_USER_EMAIL`, `LANGFUSE_INIT_USER_PASSWORD` |
-| https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2124 | Studio (`make dev`) | your LangSmith account |
-
-Studio's page is hosted by LangChain and talks to the server on your Mac from your browser. LangSmith tracing is off.
-
-## Daily use
-
-`make up`, `make chat`, `make dev`, `make status`, and `make stop` when finished (frees about 4 GB of memory). Run `make` to list every command.
-
-## Langflow, LangGraph or Hermes?
+### Langflow, LangGraph or Hermes?
 
 - **Langflow:** quick prototypes, document Q&A, or flows that non-programmers will edit.
 - **LangGraph:** typed state, branching logic, tests and version control.
 - **Both:** the "LangGraph Agent" component calls a coded agent from a flow. See `example-langgraph-agent`.
 - **Hermes:** a ready-made assistant to use as it is. It is a separate app, not installed by this project. See [Track Hermes Agent](#track-hermes-agent).
 
-## Add an agent
+### Add an agent
 
 `python3 scripts/new_agent.py my_agent`, then edit `src/agents/my_agent/graph.py`. It is already traced and listed in Studio. To trace an existing graph:
 
@@ -100,17 +108,19 @@ graph = traced(builder.compile(), "my_agent")
 result = run_agent(graph, "hello", session_id="s1", user_id="me", tags=["demo"])
 ```
 
-## Add a flow
+### Add a flow
 
 Build it in Langflow and give it an endpoint name (flow settings), then run `make flow-export` and commit `flows/`. Call it with `examples/call_langflow.py`.
 Custom components live in `infra/langflow/components/`. After changing one, run `./scripts/sync_components.sh` and `docker restart agentws-langflow-langflow-1`.
 `python3 scripts/build_starter_flows.py` resets the starter flows, overwriting edits made to them. Run it after switching `MODEL_PROVIDER`.
 
-## Find a trace
+## Monitor
+
+### Find a trace
 
 Chat replies link to their trace. Otherwise open Langfuse, pick the `langgraph`, `langflow` or `hermes` project, and filter by session, user or tag.
 
-## See who uses what
+### See who uses what
 
 | Question | Where in Langfuse |
 |---|---|
@@ -124,7 +134,7 @@ Chat replies link to their trace. Otherwise open Langfuse, pick the `langgraph`,
 Langflow records user IDs rather than names. Each named tile on the dashboard shows its ID, and `make usage` translates them. `make dashboards` refreshes the dashboards after adding test users.
 Cost shows $0 because the local model is free; use tokens to compare people.
 
-## Track Hermes Agent
+### Track Hermes Agent
 
 Hermes is a separate app. Its [official Langfuse plugin](https://hermes-agent.nousresearch.com/docs/plugins/langfuse) records each turn, model call, tool call, subagent and error in the `hermes` project.
 
@@ -136,16 +146,20 @@ Hermes is a separate app. Its [official Langfuse plugin](https://hermes-agent.no
 
 Conversation text is stored, with recognizable keys and passwords removed. That filter is not perfect: set `HERMES_LANGFUSE_CAPTURE=metadata` to store no text. Activity while Langfuse is stopped is not recorded. To stop tracking, run `hermes plugins disable langfuse`.
 
-## Live tests
+## Test
+
+### Live tests
 
 `make test-users` creates 10 Langflow accounts (logins in `.test-users.json`, never committed), `make simulate` sends traffic from them, and `make test-live` tests the running system (needs `make chat`).
 `python3 scripts/test_users.py remove` deletes those accounts and their flows.
 
-## Evals
+### Evals
 
 `make eval` runs 10 examples and saves `correct_answer`, `correct_tool` and `within_step_limit` to the `sample-agent-basics` dataset.
 
-## Keep GitHub up to date
+## Maintain
+
+### Publish changes
 
 ```sh
 make publish m="What changed"
@@ -153,7 +167,7 @@ make publish m="What changed"
 
 This exports your Langflow flows, runs the unit tests, checks for secrets, then commits and pushes. It stops if a test fails or a secret is found.
 
-## Backups
+### Backups
 
 `make backup` stops the containers briefly, saves every volume to `backups/<time>/`, and starts them again. Keep a copy of `.env` somewhere safe too: the backups can't be decrypted without its keys.
 
@@ -163,7 +177,7 @@ To restore one volume (this replaces its current contents, so back up first), ru
 docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindepth 1 -delete && tar xzf - -C /v' < backups/TIME/VOLUME.tgz
 ```
 
-## Upgrades
+### Upgrades
 
 1. `make backup`
 2. Langfuse: replace `infra/langfuse/docker-compose.yml` with the file from the new release tag, and update `LANGFUSE_IMAGE_TAG` in `.env` and `.env.example`.
@@ -182,3 +196,7 @@ docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindept
 - **"operation not permitted" on a mount:** macOS blocks Docker from Downloads. Components are copied in, not mounted.
 - **Studio can't connect:** use Chrome; Safari blocks localhost from hosted pages.
 - **Never run `docker compose down -v`.** It deletes your flows and traces.
+
+## License
+
+[MIT](LICENSE). Langfuse, Langflow and Hermes Agent are separate projects with their own licenses. `infra/langfuse/docker-compose.yml` comes from Langfuse, and the exported flows include Langflow component code.
