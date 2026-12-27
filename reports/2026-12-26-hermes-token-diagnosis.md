@@ -65,12 +65,32 @@ Two changes since 0.40.19 target this: keeping a chat's restore points ([#20012]
 | Prompt lost with normal memory | 0 of 4 | 0 of 4 |
 | Real Hermes tool steps re-read, memory not low | 1 of 10 | 0 of 10 |
 
-The first row is the evidence for the fix. The Hermes row is too close to show a difference, because more memory was available than in the earlier 16-step test. Very low memory can still lose the prompt.
+The first row is the evidence for the fix. It is one back-to-back comparison, old version first, and the old version gave very different results in other runs (see [Every run](#every-run)). So the improvement is likely, but its size is uncertain. The Hermes row is too close to show a difference, because more memory was available than in the earlier 16-step test. Very low memory can still lose the prompt.
 
 After the update, 17 unit tests, 37 live tests and 10 of 10 evals passed.
 
 What predicts a loss is *available* memory, which includes file cache macOS can reclaim, not only free memory. The earlier step 3 figures count free memory only.
 
+## Every run
+
+*Added after review. The first version of this report left out runs C and D, which show the old version often kept the prompt.*
+
+| Run | Ollama | Memory taken | Prompt lost |
+|---|---|---|---|
+| A | 0.40.19 | 1,200 MB | 6 of 6 |
+| B | 0.40.19 | 50, 300, 600 MB | 0 of 4, 0 of 4, 2 of 4 |
+| C | 0.40.19 | 1,200 MB | 1 of 6 |
+| D | 0.40.19 | 1,200 and 1,800 MB | 0 of 4, 2 of 4 |
+| E | 0.40.19 | down to about 1.1 GB available | 10 of 10 |
+| F | 0.40.26 | down to about 1.1 GB available | 2 of 10 |
+
+With at least 1,200 MB taken, or memory pushed equally low, 0.40.19 lost 19 of 30. With normal memory, neither version ever lost one (0 of 24). A fixed amount taken is a poor measure, because the memory left over depends on what else is running. Runs E and F therefore aimed for the same amount left. "Lost" means less than half the prompt was reused.
+
+Raw results: [memory tests](raw/ollama-memory-pressure.csv) and [Hermes tool steps](raw/hermes-tool-steps.csv), copied from the original terminal output. Run B's order was not kept.
+
 ## Repeat it
+
+`python3 scripts/ollama_memory_test.py --fill-memory` repeats the controlled test. It is a tidied version of the original script with safety limits: it takes at most 2 GB, leaves at least 1.3 GB available, and stops if swap grows. It leaves slightly more memory free than runs E and F did, so expect fewer losses. Only its normal-memory mode has been run since the rewrite.
+
 
 `make hermes-tokens` lists recent calls with new and reused tokens. `hermes prompt-size` gives the breakdown by toolset.

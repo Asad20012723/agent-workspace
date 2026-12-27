@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 LANGFUSE = docker compose -f infra/langfuse/docker-compose.yml -f infra/langfuse/docker-compose.override.yml --env-file .env
 LANGFLOW = docker compose -f infra/langflow/docker-compose.yml --env-file .env
-.PHONY: hermes-tokens publish test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
+.PHONY: eval-local memory-test hermes-tokens publish test-live test-users simulate usage dashboards help setup up stop down status logs dev chat test eval backup flow-export flow-import
 
 help:         ## Show the commands
 	@grep -E '^[a-z-]+: *##' $(MAKEFILE_LIST) | sed 's/: *## /	/'
@@ -45,8 +45,12 @@ hermes-tokens: ## Show why Hermes calls are large or slow
 	@python3 scripts/hermes_tokens.py
 dashboards:   ## Create or refresh the Langfuse usage dashboards
 	python3 scripts/dashboards.py
-eval:         ## Run the 10-example eval and save scores to Langfuse
+eval:         ## Run the 50-question eval, save scores to Langfuse, fail below the minimum
 	uv run python evals/run.py
+eval-local:   ## The same eval without Langfuse, so Docker can stay off
+	uv run python evals/run.py --local
+memory-test:  ## Check that Ollama keeps saved prompts (safe: takes no extra memory)
+	python3 scripts/ollama_memory_test.py
 backup:       ## Stop briefly and save all volumes to backups/
 	./scripts/backup.sh
 flow-export:  ## Save Langflow flows to flows/ without keys

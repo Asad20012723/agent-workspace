@@ -7,6 +7,7 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 
 from agents.sample.tools import TOOLS
+from workspace.history import fit
 from workspace.models import chat_model
 from workspace.tracing import traced
 
@@ -26,7 +27,7 @@ class State(TypedDict):
 def build(model=None, checkpointer=None):
     def call_model(state: State):
         bound = (model or chat_model()).bind_tools(TOOLS)
-        reply = bound.invoke([SystemMessage(PROMPT), *state["messages"]])
+        reply = bound.invoke([SystemMessage(PROMPT), *fit(state["messages"], PROMPT, TOOLS)])
         return {"messages": [reply], "steps": state.get("steps", 0) + 1}
 
     def stop_at_limit(state: State):

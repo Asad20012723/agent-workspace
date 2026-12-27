@@ -16,6 +16,7 @@ from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 
+from workspace.history import fit
 from workspace.models import chat_model
 from workspace.tracing import flush, run_agent, traced
 
@@ -32,11 +33,12 @@ def word_count(text: str) -> int:
 
 
 TOOLS = [word_count]
+PROMPT = "You are a helpful assistant."
 
 
 def build(model=None):
     def call_model(state: State):
-        reply = (model or chat_model()).bind_tools(TOOLS).invoke([SystemMessage("You are a helpful assistant."), *state["messages"]])
+        reply = (model or chat_model()).bind_tools(TOOLS).invoke([SystemMessage(PROMPT), *fit(state["messages"], PROMPT, TOOLS)])
         return {"messages": [reply], "steps": state.get("steps", 0) + 1}
 
     builder = StateGraph(State)

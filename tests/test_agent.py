@@ -21,8 +21,16 @@ def test_calculator_rejects_unsafe_input(bad):
 
 
 def test_search_finds_the_right_file():
-    assert "[workspace.md]" in (found := tools.search_docs.invoke("mascot name")) and "Bluebill" in found
+    assert "[workspace.md" in (found := tools.search_docs.invoke("mascot name")) and "Bluebill" in found
     assert tools.search_docs.invoke("zzzz") == "No matching passages found."
+
+
+def test_search_ranks_rare_words_above_headings(tmp_path, monkeypatch):
+    for name in ("a", "b", "c", "d"):
+        (tmp_path / f"{name}.md").write_text(f"# Shop guide\n\nThe shop guide covers topic {name}.")
+    (tmp_path / "z.md").write_text("# Shop guide\n\nThe depot is in Dayton.")
+    monkeypatch.setattr(tools, "DOCS", tmp_path)
+    assert tools.search_docs.invoke("shop guide depot").startswith("[z.md: Shop guide] The depot is in Dayton.")
 
 
 def test_search_ignores_links_outside_docs(tmp_path, monkeypatch):

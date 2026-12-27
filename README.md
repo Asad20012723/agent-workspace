@@ -57,7 +57,7 @@ Studio's page is hosted by LangChain and talks to the server on your Mac from yo
 
 - **Langflow:** hidden model "thinking" made a simple question take 23 seconds. Turning it off cut that to 1.4 seconds. [Report](reports/2026-12-26-users-and-regression.md)
 - **Hermes:** each call used 11,000 to 12,000 tokens, about 70% of them tool descriptions. With three toolsets the prompt was 57% smaller. [Case study](reports/2026-12-26-hermes-token-diagnosis.md)
-- **Hermes and Ollama:** prompts were sometimes re-read after a tool call. Langfuse showed zero reused tokens; further tests traced it to low memory on the Mac. Updating Ollama from 0.40.19 to 0.40.26 cut losses at low memory from 10 of 10 to 2 of 10.
+- **Hermes and Ollama:** prompts were sometimes re-read after a tool call. Langfuse showed zero reused tokens; further tests traced it to low memory on the Mac. Updating Ollama from 0.40.19 to 0.40.26 cut losses from 10 of 10 to 2 of 10 in a back-to-back test, but the old version varied a lot between runs (19 of 30 overall). [All runs](reports/2026-12-26-hermes-token-diagnosis.md#every-run)
 
 **Limits we found:** Langflow records user IDs, not names. The Hermes plugin does not record tool descriptions and cuts long text at 12,000 characters, so that diagnosis also needed Hermes's and Ollama's own tools.
 
@@ -67,10 +67,16 @@ Measured on 26 December 2026 on an Apple M3 with 16 GB of memory, using `qwen3.5
 
 | Suite | Result | Run it |
 |---|---|---|
-| Unit tests, no model needed | 17 of 17 | `make test` |
+| Unit tests, no model needed | 73 of 73 | `make test` |
 | Live Langflow, Langfuse and Hermes tests | 37 of 37 | `make test-live` |
-| Evals: correct answer, correct tool, step limit | 10 of 10 each | `make eval` |
+| Evals, 50 questions: correct answer | 45 of 50 | `make eval` |
+| Evals: exactly the right tools | 43 of 50 | |
+| Evals: finished within the step limit | 50 of 50 | |
 | Traffic from 10 test users | 37 runs, 0 failed | `make simulate` |
+
+The live tests and test traffic were last run before the search, history and session changes of 26 December. The evals ran after them, with `make eval-local`.
+
+**Where the agent is weak:** four of the five wrong answers are multi-step questions, where it guesses a price or stops searching too early. The fifth admitted it had no wifi password, then made one up. [Every answer](reports/raw/eval-2026-12-26.csv)
 
 The badge covers the unit tests, which run on GitHub after every push. The other suites need the running apps and the local model, so they run on the Mac.
 
@@ -114,6 +120,11 @@ Build it in Langflow and give it an endpoint name (flow settings), then run `mak
 Custom components live in `infra/langflow/components/`. After changing one, run `./scripts/sync_components.sh` and `docker restart agentws-langflow-langflow-1`.
 `python3 scripts/build_starter_flows.py` resets the starter flows, overwriting edits made to them. Run it after switching `MODEL_PROVIDER`.
 
+### Conversations
+
+- **Long chats:** only the newest turns that fit the model's context are sent (`src/workspace/history.py`). Older ones are left out, so the agent forgets them. A single message that can't fit gets a clear error.
+- **Users:** memory belongs to a user and session together, so two users with the same `session_id` never share messages. `user_id` is taken on trust. **Before hosting this for other people, add a login and set `user_id` from it.**
+
 ## Monitor
 
 ### Find a trace
@@ -142,7 +153,7 @@ Hermes is a separate app. Its [official Langfuse plugin](https://hermes-agent.no
 2. `hermes plugins install langfuse --enable`
 3. `python3 scripts/dashboards.py hermes` creates the **Hermes activity** dashboard. `make usage` lists tokens per conversation and tool calls.
 
-`make hermes-tokens` shows how much of each prompt was new or reused. [Case study: why Hermes used 11,000 tokens per call](reports/2026-12-26-hermes-token-diagnosis.md).
+`make hermes-tokens` shows how much of each prompt was new or reused, and marks prompts that were read again. The first call shown for a conversation is never marked. [Case study: why Hermes used 11,000 tokens per call](reports/2026-12-26-hermes-token-diagnosis.md).
 
 Conversation text is stored, with recognizable keys and passwords removed. That filter is not perfect: set `HERMES_LANGFUSE_CAPTURE=metadata` to store no text. Activity while Langfuse is stopped is not recorded. To stop tracking, run `hermes plugins disable langfuse`.
 
@@ -155,7 +166,21 @@ Conversation text is stored, with recognizable keys and passwords removed. That 
 
 ### Evals
 
-`make eval` runs 10 examples and saves `correct_answer`, `correct_tool` and `within_step_limit` to the `sample-agent-basics` dataset.
+`make eval` asks 50 questions and saves the scores to the `sample-agent-v2` dataset. `make eval-local` does the same without Langfuse, so Docker can stay off. On a 16 GB Mac, prefer that one.
+
+| Group | Questions | What it checks |
+|---|---|---|
+| Arithmetic | 8 | Uses the calculator |
+| Lookup | 12 | Finds one fact, ignoring outdated rules |
+| Multi-step | 12 | Looks up a fact, then calculates |
+| Unanswerable | 10 | Says it doesn't know |
+| Wrong tool | 8 | Isn't tempted by the wrong tool, or uses none |
+
+It fails if fewer than 80% of answers or tool choices are right, fewer than 95% finish within the step limit, any group gets under 60% of answers right, or any question doesn't run. The questions are in `evals/cases.py`, the pass marks in `evals/scoring.py`, and the documents, about an invented bookshop, in `evals/docs/`. Answers vary a little between runs.
+
+### Ollama memory test
+
+`make memory-test` checks that Ollama reuses saved prompts at normal memory. `python3 scripts/ollama_memory_test.py --fill-memory` also tests low memory. That puts real pressure on the whole Mac, so save your work and stop Docker first.
 
 ## Maintain
 
@@ -183,7 +208,7 @@ docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindept
 2. Langfuse: replace `infra/langfuse/docker-compose.yml` with the file from the new release tag, and update `LANGFUSE_IMAGE_TAG` in `.env` and `.env.example`.
 3. Langflow: change the image tag and digest. Check that its Langfuse SDK range supports your Langfuse server.
 4. Python: change versions in `pyproject.toml`, then `uv sync`.
-5. `make up && make test && make eval`
+5. `make up && make test && make eval`. The eval stops with an error if quality drops below the minimum.
 
 ## Troubleshooting
 

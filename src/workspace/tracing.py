@@ -3,6 +3,7 @@
     graph = traced(builder.compile(), "my_agent")     # traced everywhere, including Studio
     result = run_agent(graph, "hello", session_id="s1", user_id="me", tags=["demo"])
 """
+import json
 import logging
 import time
 import urllib.request
@@ -64,7 +65,11 @@ def traced(graph, name: str):
 
 
 def run_agent(graph, message: str, *, session_id: str | None = None, user_id: str = "local", tags: list[str] | None = None) -> AgentResult:
-    """Run a message through a graph and return the reply with its trace link."""
+    """Run a message through a graph and return the reply with its trace link.
+
+    Memory belongs to a user and session together, so two users with the same session_id never share it.
+    user_id is taken on trust: before hosting this, set it from a login, never from the request.
+    """
     session_id = session_id or uuid.uuid4().hex
     tracer = client() if langfuse_up() else None
     trace_id, observation, attributes = None, nullcontext(), nullcontext()
@@ -78,7 +83,7 @@ def run_agent(graph, message: str, *, session_id: str | None = None, user_id: st
         observation = tracer.start_as_current_observation(name=graph.name or "agent", as_type="agent", input=message, trace_context=context)
         attributes = propagate_attributes(session_id=session_id, user_id=user_id, tags=tags or [])
     with observation as span, attributes:
-        state = graph.invoke({"messages": [("user", message)], "steps": 0}, {"configurable": {"thread_id": session_id}})
+        state = graph.invoke({"messages": [("user", message)], "steps": 0}, {"configurable": {"thread_id": json.dumps([user_id, session_id])}})
         messages = state["messages"]
         reply = messages[-1].text
         if span:

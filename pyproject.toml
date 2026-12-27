@@ -26,3 +26,4 @@ packages = ["src/agents", "src/workspace"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["evals"]

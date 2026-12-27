@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agents.sample.graph import build
+from workspace.history import MessageTooLong
 from workspace.models import ModelNotConfigured
 from workspace.tracing import AgentResult, langfuse_up, run_agent
 
@@ -33,6 +34,8 @@ def chat(request: ChatRequest) -> AgentResult:
         return run_agent(agent, request.message, session_id=request.session_id, user_id=request.user_id, tags=request.tags)
     except ModelNotConfigured as e:
         raise HTTPException(503, str(e)) from e
+    except MessageTooLong as e:
+        raise HTTPException(413, str(e)) from e
     except Exception as e:
         log.exception("Agent run failed")
         raise HTTPException(502, f"The agent failed: {type(e).__name__}. See the service log.") from e

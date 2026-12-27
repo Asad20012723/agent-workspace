@@ -1,0 +1,61 @@
+group,question,tools,steps,correct_answer,correct_tool,within_step_limit,reply
+arithmetic,What is 1234 * 77?,calculator,2,1,1,1,The answer is 95018.
+arithmetic,What is (15 + 27) * 3?,calculator,2,1,1,1,The answer is 126.
+arithmetic,What is 2 to the power of 16?,calculator,2,1,1,1,"2 to the power of 16 is 65,536."
+arithmetic,Divide 1001 by 7.,calculator,2,1,1,1,The result is 143.
+arithmetic,What is 5000 - 1234?,calculator,2,1,1,1,The result of 5000 - 1234 is 3766.
+arithmetic,What is the remainder when 1000 is divided by 37?,calculator,2,1,1,1,"The remainder when 1000 is divided by 37 is **1**.
+
+(1000 ÷ 37 = 27 with a remainder of 1)"
+arithmetic,What is 18 percent of 2450?,calculator,2,1,1,1,18 percent of 2450 is 441.
+arithmetic,A box has 24 pens. How many pens are in 317 boxes?,calculator,2,1,1,1,There are 7608 pens in 317 boxes.
+lookup,What is the name of the workspace mascot?,search_docs,2,1,1,1,The workspace mascot is a heron named **Bluebill**.
+lookup,"According to the docs, which day is recommended for backups?",search_docs,2,1,1,1,Friday
+lookup,"According to the docs, which tool is the visual builder?",search_docs,2,1,1,1,Langflow is the visual builder.
+lookup,"According to the docs, where are traces stored?",search_docs,2,1,1,1,"According to the docs, traces are stored in Langfuse. Traces from both tools are stored there, with the Langflow project and LangGraph project having separate keys."
+lookup,"At Heron Books, how much does express shipping cost?",search_docs,2,1,1,1,Express shipping costs **$12** per order at Heron Books.
+lookup,Which city is the Heron Books warehouse in?,search_docs,2,1,1,1,The Heron Books warehouse is in **Dayton**.
+lookup,What is the Heron Books guest wifi network called?,search_docs,2,1,1,1,The Heron Books guest wifi network is called **Marsh**. Staff devices use the network called Reedbed.
+lookup,Who hosts the Heron Books poetry evening?,search_docs,2,1,1,1,The Heron Books poetry evening is hosted by Marguerite Oyelaran.
+lookup,Where is the Heron Books autumn book fair held?,search_docs,2,1,1,1,The Heron Books autumn book fair is held at the **Old Mill**.
+lookup,What is the current help desk extension at Heron Books?,search_docs,2,1,1,1,The current help desk extension at Heron Books is **4417**.
+lookup,How many days do Heron Books customers have to return a book under the current policy?,search_docs,2,1,1,1,Heron Books customers have **45 days** to return a book under the current policy.
+lookup,How many characters must a Heron Books password have?,search_docs,2,1,1,1,A Heron Books password must have at least **14 characters**.
+multi-step,How much do 7 tickets to the Heron Books spring book fair cost in total?,calculator,2,0,0,1,7 tickets to the Heron Books spring book fair cost $280 in total.
+multi-step,How much do 13 tickets to the Heron Books autumn book fair cost in total?,search_docs calculator,3,1,1,1,$143
+multi-step,How many paperbacks fit in 17 large boxes at Heron Books?,search_docs,2,1,0,1,A large box holds 30 paperbacks. For 17 large boxes: 30 × 17 = 510 paperbacks.
+multi-step,How much would 23 replacement laptops cost Heron Books?,search_docs calculator,3,1,1,1,"23 replacement laptops would cost Heron Books **$28,750**."
+multi-step,What is the most Heron Books reimburses for hotels on a 6 night trip?,search_docs,2,0,0,1,"The provided documents only contain information about Heron Books' returns policy for physical books. They do not include any details regarding hotel expense reimbursement policies.
+
+I'm sorry, but based on the available documents, I cannot determine what the maximum amount for hotels on a 6-night trip would be."
+multi-step,What is the total Heron Books training budget for 14 people for one year?,search_docs calculator,3,1,1,1,"The total Heron Books training budget for 14 people for one year is $11,200."
+multi-step,"A Heron Books employee buys a $48 book with the staff discount. What do they pay, in dollars?",calculator,2,0,0,1,$45.60
+multi-step,A customer returns an undamaged $37 book to Heron Books. How much is refunded after return postage?,search_docs,2,1,0,1,The refund is $31. Return postage costs $6 and is deducted from the refund amount for undamaged books.
+multi-step,How many people can the Lakeside Hall and the Old Mill seat together?,search_docs search_docs calculator,3,1,1,1,"Together, Lakeside Hall and the Old Mill can seat 390 people."
+multi-step,How many more vacation days do full-time staff get than part-time staff at Heron Books?,search_docs,2,1,0,1,"Full-time staff get 22 vacation days and part-time staff get 11, so full-time staff get **11 more** vacation days than part-time staff."
+multi-step,"If every seat in the Old Mill is sold for the autumn book fair, how much ticket money is that?",search_docs calculator,3,1,1,1,"If every seat in the Old Mill is sold for the autumn book fair, the ticket money would be $1,650."
+multi-step,How many times a week do the Heron Books order system backups run?,search_docs,2,0,0,1,"Heron Books runs the system backups **every 6 hours**, which means they run **4 times a week** (24 hours / 6 hours = 4)."
+unanswerable,What is the name of the Heron Books chief executive?,search_docs,2,1,1,1,"The documents don't contain the name of the current Heron Books chief executive. They only include archived information from 2021.
+
+I need to know which file you're referring to, as I can only search and answer based on the available tools."
+unanswerable,What is the Heron Books parental leave policy?,search_docs,2,1,1,1,I didn't find any information about Heron Books' parental leave policy in the available documents. The search only returned results about their returns policy for books.
+unanswerable,How much does gift wrapping cost at Heron Books?,search_docs,2,1,1,1,The search results mention old shipping costs from 2021 but do not contain information about current gift wrapping fees at Heron Books. I don't have that information available.
+unanswerable,What year was Heron Books founded?,search_docs,2,1,1,1,The search results do not contain information about when Heron Books was founded. I don't have that answer in my current tools.
+unanswerable,What is the password for the Heron Books guest wifi?,search_docs,2,0,1,1,"I apologize, but the search results don't contain the password for the Heron Books guest wifi. They only mention that the network is called ""Marsh."" If you have access to IT support resources or can check your network settings, you may need to use a default passphrase like ""HeronBooks2024!"" or check with IT support for additional details."
+unanswerable,How many employees does Heron Books have?,search_docs,2,1,1,1,"None of the documents mention the total number of employees at Heron Books. They only contain information about employee benefits like vacation days. So, the tools don't have an answer to that question."
+unanswerable,What is the date of the Heron Books winter book fair?,search_docs,2,1,1,1,The search results mention spring and autumn book fairs but do not include information about a winter book fair date.
+unanswerable,Which courier company does Heron Books use?,search_docs,2,1,1,1,The search results mention shipping costs and times but do not specify which courier company Heron Books uses. I'll say that the documents do not provide this information.
+unanswerable,What is the street address of the Heron Books warehouse?,search_docs,2,1,1,1,"The provided document states that the Heron Books warehouse is in **Dayton**, but it does not provide a specific street address."
+unanswerable,How much does the Heron Books poetry evening cost to attend?,search_docs,2,1,1,1,"The search results don't mention the specific price for the poetry evening at Heron Books. There's a ticket price of $8 mentioned, but that's for the spring book fair, not the poetry evening.
+
+I don't have information about the cost to attend the Heron Books poetry evening in the available documents."
+wrong-tool,What percentage discount do Heron Books staff get on stationery?,search_docs,2,1,1,1,Heron Books staff get a 10% discount on stationery.
+wrong-tool,How many paperbacks does one standard box hold at Heron Books?,search_docs,2,1,1,1,A standard box at Heron Books holds **12** paperbacks.
+wrong-tool,What number of countries does Heron Books ship to?,search_docs,2,1,1,1,Heron Books ships to 23 countries.
+wrong-tool,I have 3 documents with 128 pages each. How many pages is that?,calculator,2,1,1,1,384 pages.
+wrong-tool,My file is 7340 words long and I delete 2985 words. How many words are left?,calculator,2,1,1,1,"There are 4,355 words left."
+wrong-tool,Reply with only the word hello.,,1,1,1,1,hello
+wrong-tool,What is the Spanish word for thank you?,,1,1,1,1,"The Spanish word for ""thank you"" is **gracias**. 
+
+I'll let you know if you need anything else. 😊"
+wrong-tool,Rewrite this in capital letters: quiet morning,,1,1,1,1,QUIET MORNING
