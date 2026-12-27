@@ -54,7 +54,6 @@ Measured on 26 December 2026 on an Apple M3 with 16 GB of memory, using `qwen3.5
 |---|---|---|
 | Unit tests, no model needed | 17 of 17 | `make test` |
 | Live Langflow, Langfuse and Hermes tests | 37 of 37 | `make test-live` |
-| Inside Qwen, checked against Ollama | 10 of 10 | `make test-inside` |
 | Evals: correct answer, correct tool, step limit | 10 of 10 each | `make eval` |
 | Traffic from 10 test users | 37 runs, 0 failed | `make simulate` |
 
@@ -75,7 +74,6 @@ Needs Docker, uv, Python 3.11+, Ollama 0.40.26 or later with `qwen3.5:4b` and `n
 | URL | What | Login (in `.env`) |
 |---|---|---|
 | http://localhost:8100 | Home page and chat (`make chat`) | none, local only |
-| http://localhost:8110 | Inside Qwen (`make inside`, Apple silicon only) | none, local only |
 | http://localhost:7870 | Langflow | `LANGFLOW_SUPERUSER`, `LANGFLOW_SUPERUSER_PASSWORD` |
 | http://localhost:3100 | Langfuse | `LANGFUSE_INIT_USER_EMAIL`, `LANGFUSE_INIT_USER_PASSWORD` |
 | https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2124 | Studio (`make dev`) | your LangSmith account |
@@ -138,41 +136,6 @@ Hermes is a separate app. Its [official Langfuse plugin](https://hermes-agent.no
 
 Conversation text is stored, with recognizable keys and passwords removed. That filter is not perfect: set `HERMES_LANGFUSE_CAPTURE=metadata` to store no text. Activity while Langfuse is stopped is not recorded. To stop tracking, run `hermes plugins disable langfuse`.
 
-## Look inside the model
-
-Langfuse shows what an app sent and received. **Inside Qwen** shows how the model chose each word. Close other large apps first, since it needs about 3.5 GB of free memory, then run `make inside` and open http://localhost:8110.
-
-![Inside Qwen page](reports/inside-qwen.png)
-
-| Section | Question it answers |
-|---|---|
-| Answer | How sure was it of each word, and what else did it consider? |
-| Which words mattered | What happens to the answer if one of your words is blanked out? |
-| Layer by layer | What would it have said at each of its 32 layers, and what if one layer is removed? |
-| Attention | Where did it look? (8 of 32 layers only) |
-
-It opens the model file Ollama already has, read-only, so nothing extra is downloaded. Confidence matches Ollama's within 5 percentage points in the tests. Each run is saved to the `langgraph` project in Langfuse with the tag `inside-qwen` and a `least_sure_word` score.
-
-Example: asked for the capital of the state containing Dallas, the model's best guess at layer 25 is "Texas", which the question never mentions. "Austin" leads from layer 30.
-
-Limits: this is evidence, not a full explanation of the model. Early layers are mostly unreadable, blanking a word or removing a layer is an artificial change, and confidence is not correctness. It works with `qwen3.5` only, with thinking off, questions up to 400 characters and answers up to 30 word pieces. It uses about 3.5 GB of memory and unloads after 5 minutes idle. It explains questions asked on this page, not past Hermes or Langflow runs.
-
-### Unfinished: Jacobian Lens
-
-**Paused on 26 December 2026. The code has never completed a run, so there are no results yet.**
-
-The [Jacobian Lens](https://github.com/anthropics/jacobian-lens) is Anthropic's method for reading the concepts a model holds at each layer, including ones it hasn't said yet. The aim is to make the early layers on this page easier to read.
-
-- **In place:** `load_lens()`, `concepts()` and `swapper()` in `interp/engine.py`. They are off by default, and the page doesn't use them.
-- **Not in this repo:** the 406 MB lens file, `qwen3.5-4b/jlens/Salesforce-wikitext/Qwen3.5-4B_jacobian_lens_n1000.pt` from [neuronpedia/jacobian-lens](https://huggingface.co/neuronpedia/jacobian-lens) (revision `d1ea7bb`). It goes in `interp/lens/`, which Git ignores.
-- **Why it's paused:** the Mac froze and restarted minutes after the first test began. The crash log showed low swap space. The test had no memory limit and is the likely trigger, though that isn't proven.
-
-To continue:
-
-1. Run `make stop`, quit Docker, stop `make inside` and run `ollama stop qwen3.5:4b`.
-2. Set MLX limits with `mx.set_memory_limit()` and `mx.set_cache_limit()` before loading the model. By default MLX's limits are higher than is safe on a 16 GB Mac.
-3. Try one short question and watch memory. Run Anthropic's published lens tests only if it stays low.
-
 ## Live tests
 
 `make test-users` creates 10 Langflow accounts (logins in `.test-users.json`, never committed), `make simulate` sends traffic from them, and `make test-live` tests the running system (needs `make chat`).
@@ -210,7 +173,7 @@ docker run --rm -i -v VOLUME:/v --entrypoint sh postgres:17 -c 'find /v -mindept
 
 ## Troubleshooting
 
-- **The Mac freezes or restarts:** it probably ran out of memory. Don't run `make inside` or `make test-inside` alongside Docker and other large apps on a 16 GB Mac. Check with `memory_pressure | tail -1` and `sysctl vm.swapusage` first.
+- **The Mac becomes slow or freezes:** it may be out of memory. Run `make stop` and close other large apps. Check with `memory_pressure | tail -1` and `sysctl vm.swapusage`.
 - **Free disk keeps falling:** macOS swap is growing because memory is full. `make stop`, unload the model with `ollama stop qwen3.5:4b`, close other apps, and check `make status`.
 - **Hermes or another long chat is slow after each step:** the Mac is short of memory, so Ollama drops its saved prompt. Use Ollama 0.40.26 or later, close other apps, use fewer tools (`hermes chat -t file,terminal,web`), and check with `make hermes-tokens`.
 - **`/chat` returns 503:** `MODEL_PROVIDER` is `anthropic` but the key is missing. Add it and restart `make chat`.

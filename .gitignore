@@ -9,4 +9,3 @@ backups/
 *.log
 .DS_Store
 .test-users.json
-interp/lens/
