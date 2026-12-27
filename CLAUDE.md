@@ -26,3 +26,4 @@ Run `make` for the list. Before finishing a change: `make test`; for Langflow or
 - Trace every agent with `traced()` and `run_agent()` from `workspace.tracing`.
 - Agents must keep working when Langfuse is down. Tests must not call a real model.
 - This Mac has 16 GB of memory: check `make status` before starting more services.
+- Ask before running anything that loads a model through MLX (`make inside`, `make test-inside`, `interp/` scripts). It crashed the Mac on 2026-12-26. Stop Docker and other model copies first, and set MLX memory and cache limits.

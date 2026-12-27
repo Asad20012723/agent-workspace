@@ -1,14 +1,17 @@
 """Read what happens inside the local Qwen model, using the weights Ollama already has. Nothing is downloaded or changed."""
 import json
+import zipfile
 from pathlib import Path
 
 import mlx.core as mx
 import mlx.nn as nn
+import numpy as np
 from mlx_lm.models.base import create_attention_mask
 from mlx_lm.models.qwen3_5 import TextModel, TextModelArgs
 from tokenizers import Tokenizer
 
 STORE = Path.home() / ".ollama/models"
+LENS = Path(__file__).parent / "lens/Qwen3.5-4B_jacobian_lens_n1000.pt"
 
 
 def load(name="qwen3.5", tag="4b"):
@@ -31,10 +34,20 @@ def load(name="qwen3.5", tag="4b"):
     return Inside(model, Tokenizer.from_file(str(blob["tokenizer.json"])))
 
 
+def load_lens(path=LENS):
+    """One matrix per layer. Read as plain numbers: nothing stored in the file is ever run."""
+    if not path.exists():
+        return []
+    with zipfile.ZipFile(path) as z:
+        size = 2560
+        return [mx.array(np.frombuffer(z.read(f"jacobian_lens/data/{i}"), dtype="<f2").reshape(size, size)) for i in range(31)]
+
+
 class Inside:
     def __init__(self, model, tokenizer):
         self.m, self.tok = model, tokenizer
         self.layers = model.model.layers
+        self.lens = []  # experimental and untested: fill with load_lens() to use concepts() and swapper()
 
     def encode(self, question):
         # the same chat format Ollama uses with thinking turned off
@@ -46,13 +59,36 @@ class Inside:
     def unembed(self, h):
         return self.m.model.embed_tokens.as_linear(self.m.model.norm(h)).astype(mx.float32)
 
-    def run(self, ids, keep=False, skip=None, embeddings=None):
-        """One pass. keep: also return the state after every layer. skip: leave out one layer."""
+    def concepts(self, h, i):
+        """Jacobian lens: scores for the words that layer i's state is leaning towards saying, now or later."""
+        h = h.astype(mx.float32)
+        return self.unembed(h @ self.lens[i].astype(mx.float32).T if i < len(self.lens) else h)
+
+    def direction(self, token, i):
+        """The direction in layer i's state that stands for this word."""
+        w = self.m.model.embed_tokens(mx.array([token]))[0].astype(mx.float32) * self.m.model.norm.weight.astype(mx.float32)
+        return w @ self.lens[i].astype(mx.float32)
+
+    def swapper(self, old, new, first, last):
+        """An edit that exchanges how strongly two concepts are present, in layers first..last."""
+        def edit(h, i):
+            if not first <= i <= last:
+                return h
+            v = mx.stack([self.direction(old, i), self.direction(new, i)])
+            x = h.astype(mx.float32)
+            amount = x @ v.T @ mx.linalg.inv(v @ v.T, stream=mx.cpu)
+            return (x + (amount[..., ::-1] - amount) @ v).astype(h.dtype)
+        return edit
+
+    def run(self, ids, keep=False, skip=None, embeddings=None, edit=None):
+        """One pass. keep: also return the state after every layer. skip: leave out one layer. edit: change the state after each layer."""
         h = self.m.model.embed_tokens(mx.array([ids])) if embeddings is None else embeddings
         mask, states = create_attention_mask(h, None), []
         for i, layer in enumerate(self.layers):
             if i != skip:
                 h = layer(h, mask=None if layer.is_linear else mask)
+            if edit:
+                h = edit(h, i)
             if keep:
                 states.append(h)
         return (h, states) if keep else h
