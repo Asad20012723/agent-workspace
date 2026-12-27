@@ -9,3 +9,6 @@ backups/
 *.log
 .DS_Store
 .test-users.json
+
+# Local notes for Claude Code
+/CLAUDE.md
